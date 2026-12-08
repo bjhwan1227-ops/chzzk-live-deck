@@ -44,6 +44,11 @@ curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8000/api/load    # 200
 
 ## 2. 웹 호스팅 (Render 무료 플랜)
 
+가장 빠른 길: **[Render에 이 저장소로 배포하기](https://render.com/deploy?repo=https://github.com/bjhwan1227-ops/chzzk-live-deck)**
+(Render 계정으로 로그인 → Apply). `render.yaml`이 그대로 적용되고, 끝나면 `https://<서비스이름>.onrender.com` 주소가 나옵니다.
+
+직접 만들려면:
+
 1. https://render.com → **New → Blueprint** → 이 저장소 선택 (또는 New → Web Service).
 2. 저장소에 있는 `render.yaml`이 그대로 적용됩니다. 없이 만들 경우:
    - Build: `pip install -r requirements.txt`
