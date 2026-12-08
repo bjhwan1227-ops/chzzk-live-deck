@@ -54,7 +54,7 @@ curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8000/api/load    # 200
    - Build: `pip install -r requirements.txt`
    - Start: `gunicorn server:app --workers 1 --threads 8 --timeout 120 --bind 0.0.0.0:$PORT`
    - Health check path: `/healthz`
-3. 배포가 끝나면 나오는 주소(`https://<서비스이름>.onrender.com`)를 APK 첫 화면에 넣습니다.
+3. 배포가 끝나면 나오는 주소(`https://<서비스이름>.onrender.com`)를 `android-app/app/build.gradle`의 `DEFAULT_SERVER_URL`에 넣고 푸시하면 APK에 기본 주소로 심깁니다(현재 값: `https://chzzk-live-deck.onrender.com`).
 
 > 무료 플랜은 파일 시스템이 임시입니다. 재배포·재시작 때 SQLite(신청곡·채팅 기록)와 캐시가 초기화됩니다.
 > 기록을 계속 남기려면 유료 플랜 + 디스크(`/opt/render/project/src/data` → `DATA_DIR`)를 붙이세요.
@@ -73,9 +73,10 @@ Docker를 쓰는 곳이라면 `Dockerfile`로 바로 띄울 수 있습니다.
 
 ### 앱 사용법
 
-1. 앱을 열면 **서버 주소 입력 화면**이 뜹니다. `https://<호스팅주소>`를 넣고 **저장하고 열기**.
-2. 이후에는 그 주소의 화면이 바로 뜹니다.
-3. 서버 주소 변경: 오른쪽 위 작은 **⚙** 누르기 / 새로고침: **⚙ 길게 누르기**.
+1. 앱을 열면 기본 주소(`https://chzzk-live-deck.onrender.com`)의 리모컨 화면이 바로 뜹니다.
+   무료 플랜은 잠들어 있으면 첫 접속에 30초쯤 걸릴 수 있습니다.
+2. 서버 주소 변경: 오른쪽 위 작은 **⚙** 누르기 (입력 화면이 뜨면 `https://<호스팅주소>`를 넣고 **저장하고 열기**).
+3. 새로고침: **⚙ 길게 누르기**.
 4. 뒤로가기: 화면 안에서 뒤로 갈 수 있으면 이동, 아니면 앱 종료. 조작 중 화면이 꺼지지 않습니다.
 
 ### 왜 "앱을 다시 안 깔아도" 되나
@@ -83,8 +84,9 @@ Docker를 쓰는 곳이라면 `Dockerfile`로 바로 띄울 수 있습니다.
 APK는 화면을 그리지 않고 **서버 URL을 WebView로 띄우는 껍데기**입니다.
 서버 코드를 고쳐 배포하면 앱은 다음 실행(또는 새로고침)에서 새 화면을 받습니다.
 호스팅 주소가 바뀌면 앱에서 ⚙ 로 주소만 바꾸면 되고, 재설치가 필요 없습니다.
-기본 주소를 APK에 심고 싶으면 `android-app/app/build.gradle`의
-`DEFAULT_SERVER_URL` 값을 바꿔 푸시하면 됩니다(최초 실행 시 입력 화면 대신 그 주소가 열립니다).
+APK에는 기본 주소(`https://chzzk-live-deck.onrender.com`)가 심겨 있어 최초 실행 때 입력 화면 없이 바로 열립니다.
+기본 주소를 바꾸려면 `android-app/app/build.gradle`의 `DEFAULT_SERVER_URL` 값을 바꿔 푸시하면 됩니다
+(이미 주소를 저장한 기기에서는 ⚙ 로 바꾸면 되고, 저장값이 우선입니다).
 
 ## 4. API
 
