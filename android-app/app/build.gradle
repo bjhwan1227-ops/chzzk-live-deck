@@ -2,6 +2,22 @@ plugins {
     id 'com.android.application'
 }
 
+// ── 고정 서명 키 ───────────────────────────────────────────────────────────
+// CI(GitHub Actions)는 시크릿(ANDROID_KEYSTORE_BASE64)으로 복원한 키스토어 경로를
+// CHZZK_KEYSTORE 환경변수로 넘긴다. 로컬 빌드는 android-app/keystore/chzzk-release.jks 가
+// 있으면 그 키를 쓴다(없으면 예전처럼 러너가 만드는 debug 키).
+// 이렇게 해야 매 빌드의 인증서가 같아서, 새 APK를 지우지 않고 덮어쓰기 설치할 수 있다.
+def keystorePath = System.getenv("CHZZK_KEYSTORE") ?: "${rootDir}/keystore/chzzk-release.jks"
+def fixedKeystore = file(keystorePath)
+def hasFixedSigning = fixedKeystore.exists()
+def fixedStorePassword = System.getenv("CHZZK_KEYSTORE_PASSWORD")
+def fixedKeyAlias = System.getenv("CHZZK_KEY_ALIAS") ?: "chzzkdeck"
+
+if (hasFixedSigning && !fixedStorePassword) {
+    throw new GradleException("고정 서명 키스토어를 찾았지만 비밀번호가 없습니다: " +
+            "환경변수 CHZZK_KEYSTORE_PASSWORD 를 설정하세요. (키스토어: ${fixedKeystore})")
+}
+
 android {
     namespace 'app.chzzkdeck'
     compileSdk 34
@@ -10,8 +26,8 @@ android {
         applicationId "app.chzzkdeck"
         minSdk 24
         targetSdk 34
-        versionCode 4
-        versionName "1.3"   // 1.3: ⚙ 핸들을 왼쪽 가장자리 세로 탭으로 이동(웹 버튼과 겹침 0, 끌어서 이동·위치 저장)
+        versionCode 5
+        versionName "1.4"   // 1.4: 고정 서명 키 적용(이후 버전은 삭제 없이 덮어쓰기 설치) — 1.3 기능(⚙ 왼쪽 가장자리 탭) 유지
         // 최초 실행 때 이 주소로 바로 접속한다. 비우면 서버 주소 입력 화면이 뜬다.
         // 배포 주소가 바뀌면 이 값만 고쳐 다시 빌드하면 된다(앱 안 ⚙ 에서도 변경 가능).
         buildConfigField "String", "DEFAULT_SERVER_URL", '"https://chzzk-live-deck.onrender.com"'
@@ -21,13 +37,31 @@ android {
         buildConfig true
     }
 
+    signingConfigs {
+        if (hasFixedSigning) {
+            fixed {
+                storeFile fixedKeystore
+                storePassword fixedStorePassword
+                keyAlias fixedKeyAlias
+                keyPassword fixedStorePassword
+            }
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix ""
+            if (hasFixedSigning) {
+                signingConfig signingConfigs.fixed   // 고정 키로 서명 (업데이트 설치 가능)
+            }
         }
         release {
             minifyEnabled false
-            signingConfig signingConfigs.debug   // 배포용은 아니고, 바로 설치 가능한 APK용
+            if (hasFixedSigning) {
+                signingConfig signingConfigs.fixed
+            } else {
+                signingConfig signingConfigs.debug   // 배포용은 아니고, 바로 설치 가능한 APK용
+            }
         }
     }
 

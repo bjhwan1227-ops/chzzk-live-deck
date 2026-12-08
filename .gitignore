@@ -14,6 +14,8 @@ android-app/local.properties
 android-app/.idea/
 *.iml
 *.keystore
+*.jks
+android-app/keystore/
 
 # misc
 .DS_Store

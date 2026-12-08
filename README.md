@@ -72,8 +72,25 @@ Docker를 쓰는 곳이라면 `Dockerfile`로 바로 띄울 수 있습니다.
 - 릴리스 페이지: https://github.com/bjhwan1227-ops/chzzk-live-deck/releases
 - 워크플로 실행 기록별 산출물: https://github.com/bjhwan1227-ops/chzzk-live-deck/actions/workflows/build-apk.yml
 
-`main`에 푸시할 때마다 GitHub Actions가 debug 서명된 APK(`chzzk-live-deck.apk`)를 만들어
+`main`에 푸시할 때마다 GitHub Actions가 APK(`chzzk-live-deck.apk`)를 만들어
 **고정 태그 `apk-latest` 릴리스**와 워크플로 산출물(artifact)에 올립니다. 위 링크는 항상 최신 APK입니다.
+
+### 서명 키 (v1.4부터 고정)
+
+v1.3까지는 빌드 러너가 매번 새 debug 키를 만들어 서명해서, 새 APK를 받으면 기존 앱을 지우고 다시 깔아야 했습니다.
+v1.4부터는 **항상 같은 고정 키**로 서명합니다.
+
+- 키스토어는 공개 저장소에 올리지 않고, GitHub Actions **저장소 시크릿**에 base64로만 보관합니다.
+  (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`) 
+- 워크플로가 시크릿을 `$RUNNER_TEMP/chzzk-release.jks`로 복원하고, `android-app/app/build.gradle`이
+  `CHZZK_KEYSTORE` / `CHZZK_KEYSTORE_PASSWORD` / `CHZZK_KEY_ALIAS` 환경변수로 받아 서명합니다.
+- 빌드 마지막 단계에서 `apksigner`로 인증서 지문을 확인하고, 고정 키 지문
+  `E9:75:2A:E1:1E:69:50:44:E1:2D:26:E2:11:A1:3F:E9:B8:3C:6A:08:3B:EE:4A:F1:DF:B9:45:D4:CF:C6:DC:C6`
+  과 다르면 빌드를 실패시킵니다(다른 키로 서명된 APK이 올라가지 않게).
+- 로컬에서 같은 키로 빌드하려면 `android-app/keystore/chzzk-release.jks`를 두고
+  `CHZZK_KEYSTORE_PASSWORD` 환경변수를 지정합니다(이 경로는 `.gitignore`에 있어 커밋되지 않습니다).
+- **v1.3 이하 버전을 설치한 기기는 서명이 달라 v1.4를 덮어쓸 수 없습니다.** v1.4는 한 번만 삭제 후 재설치하면,
+  v1.5부터는 삭제 없이 업데이트됩니다.
 
 ### 앱 사용법
 
