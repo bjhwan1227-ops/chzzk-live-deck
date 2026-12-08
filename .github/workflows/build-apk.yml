@@ -41,8 +41,26 @@ jobs:
           SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           if [ -x "$SDKMANAGER" ]; then yes | "$SDKMANAGER" --licenses > /dev/null || true; fi
 
-      - name: Build debug APK
+      # 매 빌드마다 새로 만들어지는 debug 키 대신, 항상 같은 고정 키로 서명한다.
+      # 키스토어는 저장소(공개)에 두지 않고 Actions 시크릿에 base64로 보관한다.
+      - name: Restore fixed signing keystore
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ]; then
+            echo "::error::저장소 시크릿 ANDROID_KEYSTORE_BASE64 / ANDROID_KEYSTORE_PASSWORD 가 없습니다. 고정 키 없이 빌드하면 기존 앱 위에 설치할 수 없습니다."
+            exit 1
+          fi
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/chzzk-release.jks"
+          ls -l "$RUNNER_TEMP/chzzk-release.jks"
+
+      - name: Build debug APK (fixed signing key)
         working-directory: android-app
+        env:
+          CHZZK_KEYSTORE: ${{ runner.temp }}/chzzk-release.jks
+          CHZZK_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          CHZZK_KEY_ALIAS: chzzkdeck
         run: gradle --no-daemon assembleDebug --stacktrace
 
       - name: Show build output
@@ -53,6 +71,20 @@ jobs:
         run: |
           mkdir -p out
           cp android-app/app/build/outputs/apk/debug/app-debug.apk out/chzzk-live-deck.apk
+
+      # 서명 키가 고정 키인지 확인한다. 여기서 실패하면 업데이트 설치가 안 되는 APK이므로 올리지 않는다.
+      - name: Verify APK is signed with the fixed key
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          echo "apksigner: $APKSIGNER"
+          "$APKSIGNER" verify --verbose --print-certs out/chzzk-live-deck.apk | tee /tmp/certs.txt
+          EXPECTED=e9752ae11e695044e12d26e211a13fe9b83c6a083bee4af1dfb945d4cfc6dcc6
+          FOUND=$(grep -i "certificate SHA-256 digest" /tmp/certs.txt | head -1 | sed 's/.*digest: *//' | tr -d ':' | tr 'A-Z' 'a-z')
+          echo "cert sha256: $FOUND"
+          if [ "$FOUND" != "$EXPECTED" ]; then
+            echo "::error::APK 서명 인증서가 고정 키와 다릅니다 (expected $EXPECTED, got $FOUND)"
+            exit 1
+          fi
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
