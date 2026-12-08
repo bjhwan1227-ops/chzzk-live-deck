@@ -5,12 +5,14 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
@@ -38,12 +40,27 @@ import android.widget.Toast;
  * 다음 실행(또는 새로고침)에서 최신 화면이 뜬다.
  *
  * 서버 주소는 SharedPreferences에 저장한다. 처음 실행할 때 한 번 입력하고,
- * 오른쪽 위 작은 톱니(⚙)를 누르면 언제든 바꿀 수 있다.
+ * 화면 가장자리의 작은 톱니(⚙) 핸들을 누르면 언제든 바꿀 수 있다.
+ *
+ * ⚙ 는 웹 화면 위에 얹히는 유일한 네이티브 뷰다. 웹 헤더/버튼과 겹치면 그 아래 웹 버튼의
+ * 터치를 가로채므로(v1.2까지의 문제), 헤더·푸터·행 버튼이 없는 왼쪽 가장자리 중앙에 세로 탭으로
+ * 두고, 손으로 끌어 옮길 수 있게 한다(위치 저장).
  */
 public class MainActivity extends Activity {
 
     private static final String PREFS = "deck_prefs";
     private static final String KEY_URL = "server_url";
+    private static final String KEY_GEAR_SIDE = "gear_side";   // "L" | "R"
+    private static final String KEY_GEAR_Y = "gear_y";         // 0f..1f 세로 위치 비율
+
+    // ⚙ 핸들 크기/투명도 — 가장자리 세로 탭(웹 콘텐츠 가로채기를 최소화)
+    private static final int GEAR_W_DP = 28;
+    private static final int GEAR_H_DP = 68;
+    private static final float GEAR_ALPHA = 0.34f;
+    private static final float GEAR_ALPHA_ON = 0.95f;   // 누르거나 끄는 동안
+    // 첫 실행 기본 세로 위치(0..1). 채팅 영역 아래쪽 — 헤더·신청곡 행 버튼·거절 사유 칩·
+    // 입력창(하단 49dp+안전영역)을 모두 피하는 높이(360/412dp 실측으로 겹침 0 확인).
+    private static final float GEAR_Y_DEFAULT = 0.88f;
 
     private static final int BG = 0xFF07090C;
     private static final int INK = 0xFFF4F7FA;
@@ -61,6 +78,7 @@ public class MainActivity extends Activity {
     private TextView errorTitle;
     private TextView errorDetail;
     private ProgressBar bar;
+    private TextView gear;
 
     // Render 무료 플랜은 15분 놀면 잠들고, 첫 요청에서 깨어나는 데 30~60초가 걸린다.
     // 그동안 Render는 502 안내 페이지를 주거나 응답이 끊기므로, 기다릴 만큼 충분히(8초 간격 5회 ≈ 40초+) 다시 붙어 본다.
@@ -118,35 +136,9 @@ public class MainActivity extends Activity {
         barLp.gravity = Gravity.TOP;
         root.addView(bar, barLp);
 
-        // 오른쪽 위 작은 설정(⚙) 버튼 — 서버 주소 변경 / 길게 누르면 새로고침
-        TextView gear = new TextView(this);
-        gear.setText("⚙");
-        gear.setTextColor(INK);
-        gear.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
-        gear.setGravity(Gravity.CENTER);
-        gear.setAlpha(0.38f);
-        gear.setBackgroundColor(0x66000000);
-        FrameLayout.LayoutParams gearLp = new FrameLayout.LayoutParams(dp(38), dp(38));
-        gearLp.gravity = Gravity.TOP | Gravity.END;
-        gearLp.setMargins(0, dp(28), dp(6), 0);
-        gear.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                showSetup();
-            }
-        });
-        gear.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override
-            public boolean onLongClick(View v) {
-                if (serverUrl.length() > 0) {
-                    errorView.setVisibility(View.GONE);
-                    web.reload();
-                    Toast.makeText(MainActivity.this, "새로고침", Toast.LENGTH_SHORT).show();
-                }
-                return true;
-            }
-        });
-        root.addView(gear, gearLp);
+        // 화면 왼쪽 가장자리의 ⚙ 핸들 — 탭하면 서버 주소 설정, 길게 누르면 새로고침,
+        // 끌면 위치 이동(가장자리에 붙고 위치는 저장된다).
+        buildGear();
 
         setupView = buildSetupView();
         root.addView(setupView, new FrameLayout.LayoutParams(
@@ -159,6 +151,200 @@ public class MainActivity extends Activity {
         errorView.setVisibility(View.GONE);
 
         setContentView(root);
+
+        // 화면 크기가 잡힌 뒤(그리고 화면 크기가 바뀔 때) 저장된 핸들 위치를 적용
+        root.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View v, int left, int top, int right, int bottom,
+                                       int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop) {
+                    applyGearPos();
+                }
+            }
+        });
+        root.post(new Runnable() {
+            @Override
+            public void run() {
+                applyGearPos();
+            }
+        });
+    }
+
+    /**
+     * ⚙ 핸들 — 웹 화면 위 유일한 네이티브 뷰.
+     *
+     * v1.2까지는 화면 오른쪽 위(28dp 아래, 폭 38dp)에 있었는데, 바로 그 자리가 웹 헤더의
+     * 테마·새로고침 버튼과 신청곡 머리의 ‘완료·거절’ 버튼 자리였다. 두 버튼은 22~23px 높이라
+     * 손가락이 조금만 내려와도 ⚙ 가 그 터치를 먹었고(⚙ 탭 = 주소 설정 화면), 상태바 인셋이
+     * 있는 기기에서는 웹 헤더가 더 내려와 두 버튼이 ⚙ 아래에 통째로 깔렸다.
+     *
+     * 그래서 헤더·푸터·각 행 버튼이 없는 ‘왼쪽 가장자리 세로 탭’으로 옮겼다. 기본 자리는
+     * 채팅 영역 아래쪽(세로 0.88 지점) — 360/412dp, 라이트/나이트, 상태바 인셋 0/24/28, 무대·가사·
+     * 거절 사유 펼침 상태까지 90조합 실측에서 웹 상호작용 요소와의 겹침이 0이다.
+     * 필요하면 끌어서 위아래·좌우 어디든 옮길 수 있고, 위치는 저장되어 다음 실행에도 유지된다.
+     */
+    private void buildGear() {
+        gear = new TextView(this);
+        gear.setText("⚙");
+        gear.setTextColor(INK);
+        gear.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        gear.setGravity(Gravity.CENTER);
+        gear.setAlpha(GEAR_ALPHA);
+        gear.setBackground(gearDrawable(false));
+        gear.setContentDescription("서버 주소 설정 (탭) · 새로고침 (길게 누르기)");
+        gear.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                showSetup();
+            }
+        });
+        attachGearGestures();
+
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(GEAR_W_DP), dp(GEAR_H_DP));
+        lp.gravity = Gravity.TOP | Gravity.LEFT;
+        root.addView(gear, lp);
+    }
+
+    /** 핸들 배경 — 화면 가장자리에 붙는 쪽은 각지고, 안쪽 두 모서리만 둥글게. */
+    private GradientDrawable gearDrawable(boolean onRight) {
+        float r = dp(13);
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(0x73000000);                    // 반투명 검정(웹 배경 위에서도 보이게)
+        d.setStroke(dp(1), 0x40FFFFFF);            // 가는 테두리
+        if (onRight) {
+            d.setCornerRadii(new float[]{r, r, 0, 0, 0, 0, r, r});
+        } else {
+            d.setCornerRadii(new float[]{0, 0, r, r, r, r, 0, 0});
+        }
+        return d;
+    }
+
+    /** 저장된(없으면 기본: 왼쪽 가장자리 세로 중앙) 위치로 핸들을 놓는다. */
+    private void applyGearPos() {
+        if (gear == null || root == null) return;
+        int w = root.getWidth(), h = root.getHeight();
+        if (w <= 0 || h <= 0) return;
+        int hw = gear.getWidth() > 0 ? gear.getWidth() : dp(GEAR_W_DP);
+        int hh = gear.getHeight() > 0 ? gear.getHeight() : dp(GEAR_H_DP);
+        boolean right = "R".equals(prefs.getString(KEY_GEAR_SIDE, "L"));
+        int top = topFromFraction(prefs.getFloat(KEY_GEAR_Y, GEAR_Y_DEFAULT), h, hh);
+
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) gear.getLayoutParams();
+        lp.gravity = Gravity.TOP | Gravity.LEFT;
+        lp.leftMargin = right ? (w - hw) : 0;
+        lp.topMargin = top;
+        gear.setBackground(gearDrawable(right));
+        gear.setLayoutParams(lp);
+    }
+
+    /** 세로 위치 비율(0..1) → 실제 top 여백. 화면 위아래 6dp는 남긴다. */
+    private int topFromFraction(float f, int rootH, int hh) {
+        int min = dp(6);
+        int max = Math.max(min, rootH - hh - dp(6));
+        float c = Math.max(0f, Math.min(1f, f));
+        return min + Math.round((max - min) * c);
+    }
+
+    /** 현재 핸들 위치를 비율로 저장하고 가까운 좌/우 가장자리에 붙인다. */
+    private void saveGearPos() {
+        if (gear == null || root == null) return;
+        int w = root.getWidth(), h = root.getHeight();
+        int hw = gear.getWidth(), hh = gear.getHeight();
+        if (w <= 0 || h <= 0 || hw <= 0 || hh <= 0) return;
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) gear.getLayoutParams();
+        boolean right = (lp.leftMargin + hw / 2) > (w / 2);
+        int min = dp(6);
+        int max = Math.max(min, h - hh - dp(6));
+        float f = max > min
+                ? Math.max(0f, Math.min(1f, (lp.topMargin - min) / (float) (max - min)))
+                : 0.5f;
+        prefs.edit().putString(KEY_GEAR_SIDE, right ? "R" : "L").putFloat(KEY_GEAR_Y, f).apply();
+
+        lp.leftMargin = right ? (w - hw) : 0;
+        lp.topMargin = topFromFraction(f, h, hh);
+        gear.setBackground(gearDrawable(right));
+        gear.setLayoutParams(lp);
+    }
+
+    /**
+     * 핸들 제스처: 탭=설정, 길게=새로고침, 끌기=이동.
+     * 웹 화면 위에 얹혀 있어도 핸들 사각형 안에서만 터치를 받는다(나머지는 웹으로 통과).
+     */
+    private void attachGearGestures() {
+        final int slop = dp(6);
+        final float[] down = new float[2];
+        final int[] start = new int[2];
+        final boolean[] dragging = new boolean[1];
+        final boolean[] longFired = new boolean[1];
+        final Handler h = new Handler(Looper.getMainLooper());
+        final Runnable longPress = new Runnable() {
+            @Override
+            public void run() {
+                if (dragging[0]) return;
+                longFired[0] = true;
+                if (serverUrl.length() > 0) {
+                    errorView.setVisibility(View.GONE);
+                    web.reload();
+                    Toast.makeText(MainActivity.this, "새로고침", Toast.LENGTH_SHORT).show();
+                }
+            }
+        };
+
+        gear.setOnTouchListener(new View.OnTouchListener() {
+            @Override
+            public boolean onTouch(View v, MotionEvent e) {
+                FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) v.getLayoutParams();
+                switch (e.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        down[0] = e.getRawX();
+                        down[1] = e.getRawY();
+                        start[0] = lp.leftMargin;
+                        start[1] = lp.topMargin;
+                        dragging[0] = false;
+                        longFired[0] = false;
+                        v.setAlpha(GEAR_ALPHA_ON);
+                        h.postDelayed(longPress, 450);
+                        return true;
+                    case MotionEvent.ACTION_MOVE: {
+                        float dx = e.getRawX() - down[0];
+                        float dy = e.getRawY() - down[1];
+                        if (!dragging[0] && Math.hypot(dx, dy) > slop) {
+                            dragging[0] = true;
+                            h.removeCallbacks(longPress);
+                        }
+                        if (dragging[0]) {
+                            int maxL = Math.max(0, root.getWidth() - v.getWidth());
+                            int maxT = Math.max(0, root.getHeight() - v.getHeight());
+                            lp.gravity = Gravity.TOP | Gravity.LEFT;
+                            lp.leftMargin = Math.max(0, Math.min(maxL, start[0] + Math.round(dx)));
+                            lp.topMargin = Math.max(0, Math.min(maxT, start[1] + Math.round(dy)));
+                            v.setLayoutParams(lp);
+                        }
+                        return true;
+                    }
+                    case MotionEvent.ACTION_UP:
+                        h.removeCallbacks(longPress);
+                        v.setAlpha(GEAR_ALPHA);
+                        if (dragging[0]) {
+                            dragging[0] = false;
+                            saveGearPos();
+                        } else if (!longFired[0]) {
+                            v.performClick();
+                        }
+                        return true;
+                    case MotionEvent.ACTION_CANCEL:
+                        h.removeCallbacks(longPress);
+                        v.setAlpha(GEAR_ALPHA);
+                        if (dragging[0]) {
+                            dragging[0] = false;
+                            saveGearPos();
+                        }
+                        return true;
+                    default:
+                        return false;
+                }
+            }
+        });
     }
 
     private LinearLayout buildSetupView() {
@@ -181,7 +367,9 @@ public class MainActivity extends Activity {
                 + "예: https://chzzk-live-deck.onrender.com\n\n"
                 + "· 주소는 이 기기에 저장되고, 화면은 서버에서 그때그때 받아 옵니다.\n"
                 + "· 서버가 업데이트되면 앱을 다시 설치하지 않아도 최신 화면이 보입니다.\n"
-                + "· 오른쪽 위 ⚙ 를 누르면 언제든 주소를 바꿀 수 있습니다.");
+                + "· 화면 왼쪽 가장자리의 ⚙ 를 누르면 언제든 주소를 바꿀 수 있습니다.\n"
+                + "  (⚙ 는 끌어서 웹 버튼이 없는 곳으로 옳길 수 있습니다)\n"
+                + "· ⚙ 를 길게 누르면 화면을 새로고침합니다.");
         desc.setTextColor(DIM);
         desc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         desc.setLineSpacing(dp(4), 1f);
@@ -336,7 +524,7 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        s.setUserAgentString(s.getUserAgentString() + " ChzzkDeckApp/1.0");
+        s.setUserAgentString(s.getUserAgentString() + " ChzzkDeckApp/1.3");
 
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
