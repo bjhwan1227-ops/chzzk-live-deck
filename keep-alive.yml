@@ -1,0 +1,39 @@
+name: Keep Render awake
+
+# Render 무료 플랜은 15분 동안 요청이 없으면 잠들고, 첫 요청에서 깨어나는 데 30초쯤 걸린다.
+# 10분마다 /healthz 를 두드려 잠들지 않게 한다.
+# (.github/workflows 는 GitHub App 토큰에 workflows 권한이 없어 웹 UI에서 직접 만든 파일이다.)
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: keep-alive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    name: Ping /healthz
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Ping Render
+        run: |
+          set -u
+          URL="https://chzzk-live-deck.onrender.com/healthz"
+          for i in 1 2 3; do
+            code=$(curl -sS -o /tmp/healthz.txt -w '%{http_code}' -m 60 "$URL" || echo 000)
+            echo "attempt $i -> HTTP $code"
+            if [ "$code" = "200" ]; then
+              cat /tmp/healthz.txt
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "Render healthz did not answer 200"
+          exit 1
