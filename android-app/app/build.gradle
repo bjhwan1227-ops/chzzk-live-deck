@@ -11,7 +11,7 @@ android {
         minSdk 24
         targetSdk 34
         versionCode 3
-        versionName "1.2"   // 1.2: Render 잠에서 깨는 동안 첫 화면 자동 재시도(최대 3회)
+        versionName "1.2"   // 1.2: Render 잠에서 깨는 동안 첫 화면 자동 재시도(8초 간격 5회)
         // 최초 실행 때 이 주소로 바로 접속한다. 비우면 서버 주소 입력 화면이 뜬다.
         // 배포 주소가 바뀌면 이 값만 고쳐 다시 빌드하면 된다(앱 안 ⚙ 에서도 변경 가능).
         buildConfigField "String", "DEFAULT_SERVER_URL", '"https://chzzk-live-deck.onrender.com"'

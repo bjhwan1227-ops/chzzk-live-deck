@@ -62,10 +62,10 @@ public class MainActivity extends Activity {
     private TextView errorDetail;
     private ProgressBar bar;
 
-    // Render 무료 플랜은 15분 놀면 잠들고, 첫 요청에서 깨어나는 데 30초쯤 걸린다.
-    // 첫 화면도 그때는 실패하므로, 오류 화면을 띄우기 전에 몇 번 스스로 다시 붙어 본다.
-    private static final int MAX_AUTO_RETRY = 3;
-    private static final long AUTO_RETRY_DELAY_MS = 5000;
+    // Render 무료 플랜은 15분 놀면 잠들고, 첫 요청에서 깨어나는 데 30~60초가 걸린다.
+    // 그동안 Render는 502 안내 페이지를 주거나 응답이 끊기므로, 기다릴 만큼 충분히(8초 간격 5회 ≈ 40초+) 다시 붙어 본다.
+    private static final int MAX_AUTO_RETRY = 5;
+    private static final long AUTO_RETRY_DELAY_MS = 8000;
     private int loadFailures = 0;
     private boolean retrying = false;
     private final Handler retryHandler = new Handler(Looper.getMainLooper());
