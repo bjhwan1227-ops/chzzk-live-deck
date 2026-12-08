@@ -60,6 +60,10 @@ curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8000/api/load    # 200
 > 기록을 계속 남기려면 유료 플랜 + 디스크(`/opt/render/project/src/data` → `DATA_DIR`)를 붙이세요.
 > 무료 플랜은 15분 미사용 시 잠들고, 첫 요청에서 깨어나는 데 30초쯤 걸릴 수 있습니다.
 
+**잠들지 않게 하기**: `.github/workflows/keep-alive.yml`이 10분마다 `/healthz`를 호출합니다(수동 실행은 Actions 탭 → Keep Render awake → Run workflow).
+**피클 미니앱과 같은 대기열**: 피클 미니앱(`화니0507 방송 리모컨`)의 `app.py`는 자체 DB 없이 이 서버의 `/api/...`를 그대로 중계합니다. 그래서 미니앱·APK·PC 화면이 같은 신청곡·채팅·가사 상태를 봅니다(원본은 이 서버의 SQLite 하나).
+> ⚠️ 미니앱 원본 폴더(`apps/chzzk-live-deck/app.py`)는 **중계 전용**이고, 이 저장소의 `app.py`는 **서버 본체**입니다. 서로 바꿔 올리지 마세요.
+
 Docker를 쓰는 곳이라면 `Dockerfile`로 바로 띄울 수 있습니다.
 
 ## 3. APK 설치

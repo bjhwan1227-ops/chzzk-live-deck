@@ -7,6 +7,8 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -56,8 +58,18 @@ public class MainActivity extends Activity {
     private LinearLayout setupView;
     private EditText urlInput;
     private LinearLayout errorView;
+    private TextView errorTitle;
     private TextView errorDetail;
     private ProgressBar bar;
+
+    // Render 무료 플랜은 15분 놀면 잠들고, 첫 요청에서 깨어나는 데 30초쯤 걸린다.
+    // 첫 화면도 그때는 실패하므로, 오류 화면을 띄우기 전에 몇 번 스스로 다시 붙어 본다.
+    private static final int MAX_AUTO_RETRY = 3;
+    private static final long AUTO_RETRY_DELAY_MS = 5000;
+    private int loadFailures = 0;
+    private boolean retrying = false;
+    private final Handler retryHandler = new Handler(Looper.getMainLooper());
+    private Runnable retryRunnable;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -245,13 +257,13 @@ public class MainActivity extends Activity {
         int pad = dp(24);
         box.setPadding(pad, pad, pad, pad);
 
-        TextView title = new TextView(this);
-        title.setText("서버에 연결하지 못했어요");
-        title.setTextColor(INK);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
-        title.setTypeface(Typeface.DEFAULT_BOLD);
-        title.setGravity(Gravity.CENTER);
-        box.addView(title);
+        errorTitle = new TextView(this);
+        errorTitle.setText("서버에 연결하지 못했어요");
+        errorTitle.setTextColor(INK);
+        errorTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        errorTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        errorTitle.setGravity(Gravity.CENTER);
+        box.addView(errorTitle);
 
         errorDetail = new TextView(this);
         errorDetail.setTextColor(DIM);
@@ -277,6 +289,8 @@ public class MainActivity extends Activity {
         retry.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
+                loadFailures = 0;
+                cancelRetry();
                 errorView.setVisibility(View.GONE);
                 web.reload();
             }
@@ -341,13 +355,25 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 bar.setVisibility(View.GONE);
                 errorView.setVisibility(View.GONE);
+                loadFailures = 0;      // 화면이 떴으니 다음 실패는 처음부터 센다
+                retrying = false;
             }
 
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request,
                                         WebResourceError error) {
                 if (request != null && request.isForMainFrame()) {
-                    showError(error == null ? "" : String.valueOf(error.getDescription()));
+                    autoRetry(error == null ? "연결 오류" : String.valueOf(error.getDescription()));
+                }
+            }
+
+            @Override
+            public void onReceivedHttpError(WebView view, WebResourceRequest request,
+                                           android.webkit.WebResourceResponse response) {
+                // Render가 잠에서 깨는 동안에는 502/503 HTML 안내 페이지가 온다.
+                if (request != null && request.isForMainFrame()
+                        && response != null && response.getStatusCode() >= 500) {
+                    autoRetry("서버 준비 중 (HTTP " + response.getStatusCode() + ")");
                 }
             }
         });
@@ -395,6 +421,8 @@ public class MainActivity extends Activity {
             showSetup();
             return;
         }
+        loadFailures = 0;
+        cancelRetry();
         errorView.setVisibility(View.GONE);
         setupView.setVisibility(View.GONE);
         bar.setVisibility(View.VISIBLE);
@@ -445,9 +473,45 @@ public class MainActivity extends Activity {
 
     private void showError(String detail) {
         bar.setVisibility(View.GONE);
+        errorTitle.setText("서버에 연결하지 못했어요");
         errorDetail.setText((detail == null || detail.length() == 0 ? "연결 오류" : detail)
                 + "\n\n" + serverUrl);
         errorView.setVisibility(View.VISIBLE);
+    }
+
+    /** 첫 화면 로드가 실패하면 곧바로 오류 화면을 띄우지 않고 몇 번 스스로 다시 시도한다. */
+    private void autoRetry(String reason) {
+        if (retrying) return;
+        if (loadFailures >= MAX_AUTO_RETRY) {
+            showError(reason);
+            return;
+        }
+        loadFailures++;
+        cancelRetry();          // 이전에 잡아 둔 재시도가 있으면 지운다
+        retrying = true;
+        bar.setVisibility(View.GONE);
+        errorTitle.setText("서버를 깨우는 중이에요");
+        errorDetail.setText(reason + "\n" + loadFailures + "번째 자동 재시도 (최대 "
+                + MAX_AUTO_RETRY + "회)\n잠시 기다리면 자동으로 다시 연결합니다.\n\n" + serverUrl);
+        errorView.setVisibility(View.VISIBLE);
+        retryRunnable = new Runnable() {
+            @Override
+            public void run() {
+                retrying = false;
+                errorView.setVisibility(View.GONE);
+                bar.setVisibility(View.VISIBLE);
+                if (serverUrl.length() > 0) web.loadUrl(serverUrl + "/");
+            }
+        };
+        retryHandler.postDelayed(retryRunnable, AUTO_RETRY_DELAY_MS);
+    }
+
+    private void cancelRetry() {
+        if (retryRunnable != null) {
+            retryHandler.removeCallbacks(retryRunnable);
+            retryRunnable = null;
+        }
+        retrying = false;
     }
 
     @Override
@@ -484,6 +548,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        cancelRetry();
         if (web != null) {
             root.removeView(web);
             web.destroy();
