@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: chzzk-live-deck
+    runtime: python
+    plan: free
+    region: singapore
+    buildCommand: pip install -r requirements.txt
+    # SQLite와 프로세스 내 캐시를 쓰므로 워커는 1개 + 스레드로 돌린다.
+    startCommand: gunicorn server:app --workers 1 --threads 8 --timeout 120 --bind 0.0.0.0:$PORT
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.6"
+      - key: DATA_DIR
+        value: /opt/render/project/src/data

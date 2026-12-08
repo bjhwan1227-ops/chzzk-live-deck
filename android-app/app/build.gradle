@@ -1,0 +1,38 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'app.chzzkdeck'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "app.chzzkdeck"
+        minSdk 24
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
+        // 비워 두면 최초 실행 때 서버 주소 입력 화면이 뜬다.
+        // 나중에 호스팅 주소가 정해지면 여기(또는 build 명령 -P)만 바꾸면 된다.
+        buildConfigField "String", "DEFAULT_SERVER_URL", '""'
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    buildTypes {
+        debug {
+            applicationIdSuffix ""
+        }
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.debug   // 배포용은 아니고, 바로 설치 가능한 APK용
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

@@ -1,0 +1,108 @@
+# 치지직 리모컨 (chzzk-live-deck)
+
+치지직 채널 **화니0507**의 방송 상태·채팅·신청곡을 한 화면에서 다루는 리모컨입니다.
+이 저장소는 **피클 앱 없이도 돌아가는 독립 웹 서버**와, 그 웹 화면을 띄우는 **독립 안드로이드 APK**를 함께 담고 있습니다.
+
+- 웹: Flask + SQLite (`server.py` → `app.py`의 `/api/...` 라우트)
+- 앱: Java WebView APK (`android-app/`), GitHub Actions가 자동 빌드
+
+```
+.
+├── server.py            # 독립 웹 서버 진입점 (/ 와 /healthz, app.py를 그대로 사용)
+├── app.py               # 라우트/DB 로직 (미니앱 원본 그대로)
+├── chzzk.py             # 치지직 라이브 상태·채팅 WebSocket
+├── karaoke.py           # TJ/금영 노래방 번호 조회
+├── lyrics.py            # 가사 조회
+├── index.html           # 리모컨 화면 (서버가 / 에서 서빙)
+├── requirements.txt · Procfile · render.yaml · Dockerfile
+├── android-app/         # 독립 WebView APK (MinSDK 24 / TargetSDK 34)
+└── .github/workflows/build-apk.yml   # APK 자동 빌드 + Release 업로드
+```
+
+## 1. 웹 서버 실행
+
+```bash
+pip install -r requirements.txt
+python server.py                     # http://localhost:8000  (개발용)
+# 운영용 (워커 1개 고정 — SQLite와 프로세스 내 캐시를 함께 쓰기 때문)
+gunicorn server:app --workers 1 --threads 8 --timeout 120 --bind 0.0.0.0:8000
+```
+
+확인:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8000/            # 200, 리모컨 화면
+curl -s -o /dev/null -w '%{http_code}\n' http://localhost:8000/api/load    # 200, 초기 데이터
+```
+
+환경변수
+
+| 이름 | 기본값 | 설명 |
+| --- | --- | --- |
+| `PORT` | `8000` | 수신 포트 |
+| `DATA_DIR` | `./data` | SQLite(`chzzk.db`) 저장 폴더 |
+
+## 2. 웹 호스팅 (Render 무료 플랜)
+
+1. https://render.com → **New → Blueprint** → 이 저장소 선택 (또는 New → Web Service).
+2. 저장소에 있는 `render.yaml`이 그대로 적용됩니다. 없이 만들 경우:
+   - Build: `pip install -r requirements.txt`
+   - Start: `gunicorn server:app --workers 1 --threads 8 --timeout 120 --bind 0.0.0.0:$PORT`
+   - Health check path: `/healthz`
+3. 배포가 끝나면 나오는 주소(`https://<서비스이름>.onrender.com`)를 APK 첫 화면에 넣습니다.
+
+> 무료 플랜은 파일 시스템이 임시입니다. 재배포·재시작 때 SQLite(신청곡·채팅 기록)와 캐시가 초기화됩니다.
+> 기록을 계속 남기려면 유료 플랜 + 디스크(`/opt/render/project/src/data` → `DATA_DIR`)를 붙이세요.
+> 무료 플랜은 15분 미사용 시 잠들고, 첫 요청에서 깨어나는 데 30초쯤 걸릴 수 있습니다.
+
+Docker를 쓰는 곳이라면 `Dockerfile`로 바로 띄울 수 있습니다.
+
+## 3. APK 설치
+
+- 최신 빌드(고정 링크): https://github.com/bjhwan1227-ops/chzzk-live-deck/releases/download/apk-latest/chzzk-live-deck.apk
+- 릴리스 페이지: https://github.com/bjhwan1227-ops/chzzk-live-deck/releases
+- 워크플로 실행 기록별 산출물: https://github.com/bjhwan1227-ops/chzzk-live-deck/actions/workflows/build-apk.yml
+
+`main`에 푸시할 때마다 GitHub Actions가 debug 서명된 APK(`chzzk-live-deck.apk`)를 만들어
+**고정 태그 `apk-latest` 릴리스**와 워크플로 산출물(artifact)에 올립니다. 위 링크는 항상 최신 APK입니다.
+
+### 앱 사용법
+
+1. 앱을 열면 **서버 주소 입력 화면**이 뜹니다. `https://<호스팅주소>`를 넣고 **저장하고 열기**.
+2. 이후에는 그 주소의 화면이 바로 뜹니다.
+3. 서버 주소 변경: 오른쪽 위 작은 **⚙** 누르기 / 새로고침: **⚙ 길게 누르기**.
+4. 뒤로가기: 화면 안에서 뒤로 갈 수 있으면 이동, 아니면 앱 종료. 조작 중 화면이 꺼지지 않습니다.
+
+### 왜 "앱을 다시 안 깔아도" 되나
+
+APK는 화면을 그리지 않고 **서버 URL을 WebView로 띄우는 껍데기**입니다.
+서버 코드를 고쳐 배포하면 앱은 다음 실행(또는 새로고침)에서 새 화면을 받습니다.
+호스팅 주소가 바뀌면 앱에서 ⚙ 로 주소만 바꾸면 되고, 재설치가 필요 없습니다.
+기본 주소를 APK에 심고 싶으면 `android-app/app/build.gradle`의
+`DEFAULT_SERVER_URL` 값을 바꿔 푸시하면 됩니다(최초 실행 시 입력 화면 대신 그 주소가 열립니다).
+
+## 4. API
+
+| 메서드 | 경로 | 설명 |
+| --- | --- | --- |
+| GET | `/` | 리모컨 화면(`index.html`) |
+| GET | `/healthz` | 상태 확인 |
+| GET | `/api/load` | 초기 데이터(신청곡·거절 사유 등) |
+| GET | `/api/poll` | 라이브 상태·채팅·신청곡 갱신(2초 주기 폴링) |
+| POST | `/api/request/status` | 신청곡 수락/거절/완료 |
+| POST | `/api/request/cancel` | 예약 대기열에서 빼기 |
+| POST | `/api/request/lookup` | TJ/금영 번호 조회 |
+| POST | `/api/request/lyrics` · GET `/api/lyrics` | 가사 조회 |
+| POST | `/api/request/demo` · `/api/request/demo_alert` | 방송 꺼졌을 때 흐름 확인용 샘플 |
+| POST | `/api/chat/send` | 채팅 전송(치지직 인증 연동 전에는 화면 표시만) |
+| POST | `/api/session/end` · `/api/clear` | 세션 마무리·정리 |
+
+## 5. 로컬에서 APK 직접 빌드
+
+```bash
+cd android-app
+gradle assembleDebug          # 또는 Android Studio에서 열기
+# 결과: android-app/app/build/outputs/apk/debug/app-debug.apk
+```
+
+CI는 JDK 17 + Gradle 8.9 + AGP 8.5.2로 빌드합니다.

@@ -1,0 +1,77 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'android-app/**'
+      - '.github/workflows/build-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: assembleDebug
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Accept Android SDK licenses
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          if [ -x "$SDKMANAGER" ]; then yes | "$SDKMANAGER" --licenses > /dev/null || true; fi
+
+      - name: Build debug APK
+        working-directory: android-app
+        run: gradle --no-daemon assembleDebug --stacktrace
+
+      - name: Show build output
+        if: always()
+        run: ls -la android-app/app/build/outputs/apk/debug/ || true
+
+      - name: Rename APK
+        run: |
+          mkdir -p out
+          cp android-app/app/build/outputs/apk/debug/app-debug.apk out/chzzk-live-deck.apk
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: chzzk-live-deck-apk
+          path: out/chzzk-live-deck.apk
+          if-no-files-found: error
+          retention-days: 90
+
+      # 고정 태그(apk-latest) 릴리스를 갱신해 항상 같은 주소로 최신 APK를 받게 한다.
+      - name: Publish APK to release (apk-latest)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view apk-latest -R "$GITHUB_REPOSITORY" > /dev/null 2>&1 || \
+            gh release create apk-latest -R "$GITHUB_REPOSITORY" \
+              --title "치지직 리모컨 APK (최신 빌드)" \
+              --notes "main 브랜치가 바뀔 때마다 자동으로 갱신되는 APK입니다. 설치 후 앱에서 서버 주소를 한 번 넣으면 됩니다." \
+              --prerelease
+          gh release upload apk-latest out/chzzk-live-deck.apk -R "$GITHUB_REPOSITORY" --clobber
+          gh release view apk-latest -R "$GITHUB_REPOSITORY" --json url,assets \
+            --jq '"release: \(.url)\n" + (.assets[] | "asset: \(.name) \(.size) bytes\n  \(.url)")'
