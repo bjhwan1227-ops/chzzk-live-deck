@@ -46,6 +46,8 @@
     --nc1:#7fb7ea;--nc2:#e6a0b7;--nc3:#d3b062;--nc4:#7bc9a1;
     --nc5:#b3a2ef;--nc6:#de9f83;--nc7:#67c6c0;--nc8:#d6a3e2;
     --shadow-pop:0 6px 20px rgba(0,0,0,.4);
+    --ol:rgba(0,0,0,.9);--ol-soft:rgba(0,0,0,.55);
+    --msg-veil:rgba(9,7,15,.42);--msg-edge:rgba(255,255,255,.045);
     --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
     --cond:'Barlow Condensed',var(--sans);
     --sans:'Pretendard',system-ui,-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
@@ -80,6 +82,8 @@
       --nc1:#2c6ca8;--nc2:#a23a68;--nc3:#7d5c12;--nc4:#1c7350;
       --nc5:#54419f;--nc6:#9d4e2e;--nc7:#126b66;--nc8:#84408f;
       --shadow-pop:0 8px 24px rgba(16,24,20,.12);
+      --ol:rgba(255,255,255,.95);--ol-soft:rgba(255,255,255,.72);
+      --msg-veil:rgba(255,255,255,.8);--msg-edge:rgba(120,102,158,.14);
     }
   }
   /* 명시적 라이트 모드 (data-theme="light") — 시스템 설정과 무관하게 적용 */
@@ -111,6 +115,8 @@
       --nc1:#2c6ca8;--nc2:#a23a68;--nc3:#7d5c12;--nc4:#1c7350;
       --nc5:#54419f;--nc6:#9d4e2e;--nc7:#126b66;--nc8:#84408f;
       --shadow-pop:0 8px 24px rgba(16,24,20,.12);
+      --ol:rgba(255,255,255,.95);--ol-soft:rgba(255,255,255,.72);
+      --msg-veil:rgba(255,255,255,.8);--msg-edge:rgba(120,102,158,.14);
     }
 
   html{color-scheme:dark}
@@ -779,6 +785,13 @@
   .msg.alert.follow .amount{color:var(--dim)}
   .msg.alert.system{opacity:.65}
   .msg.alert.system .ico{background:var(--line);color:var(--dim)}
+  /* 코노 조명 위에서도 말풍선 글이 읽히도록 얇은 유리판 한 겹 */
+  #chatList .msg{background-image:linear-gradient(var(--msg-veil),var(--msg-veil));
+    outline:1px solid var(--msg-edge);outline-offset:-1px}
+  html[data-theme="light"] #chatList .msg{outline-color:rgba(120,102,158,.14)}
+  @media (prefers-color-scheme: light){
+    html:not([data-theme="dark"]) #chatList .msg{outline-color:rgba(120,102,158,.14)}
+  }
 
   .chat-empty{
     margin:auto;padding:16px 12px;text-align:center;color:var(--dim-2);
@@ -790,14 +803,197 @@
   .dots i:nth-child(3){animation-delay:.3s}
   @keyframes bounce{0%,100%{transform:translateY(0);opacity:.4}50%{transform:translateY(-3px);opacity:1}}
 
-  /* ---------------- 채팅창 노래하는 앵무새 (노랑왕관앵무·코카티엘) ---------------- */
-  /* 채팅 본문 래퍼: 말풍선(z-index 1) 뒤(z-index 0)에 앵무새가 앉고, 그 위 오른쪽 구석에 동그란 토글 버튼 */
+  /* ---------------- 채팅창 코노(코인노래방) 무대 + 노래하는 앵무새 ---------------- */
+  /* 채팅 본문 래퍼: 코노 방 배경(z 0) 위에 말풍선(z 1), 그 뒤로 앵무새(z 0)가 노래한다 */
   .chat-body{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+
+  /* ===== 코노 방 ===== */
+  .kono{
+    position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;
+    background:
+      radial-gradient(130% 72% at 50% -10%, rgba(122,74,196,.46), transparent 60%),
+      radial-gradient(85% 52% at 6% 40%, rgba(255,86,168,.18), transparent 72%),
+      radial-gradient(85% 52% at 94% 36%, rgba(56,196,255,.16), transparent 72%),
+      linear-gradient(180deg,#1c1128 0%,#150e21 44%,#0a0710 100%);
+  }
+  /* 방 벽 패널 이음새 */
+  .kono::before{
+    content:"";position:absolute;inset:0;opacity:.55;
+    background:
+      repeating-linear-gradient(90deg, rgba(255,255,255,.055) 0 1px, transparent 1px 54px),
+      repeating-linear-gradient(0deg, rgba(255,255,255,.045) 0 1px, transparent 1px 46px);
+    -webkit-mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.8) 58%,transparent 94%);
+    mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.8) 58%,transparent 94%);
+  }
+  /* 벽 LED 라인 */
+  .k-led{
+    position:absolute;border-radius:2px;
+    background:linear-gradient(90deg,#ff4f9a,#ffcf5a,#59e0ff,#a06bff,#ff4f9a);
+    background-size:210% 100%;
+    box-shadow:0 0 8px rgba(255,110,190,.42),0 0 18px rgba(120,120,255,.26);
+    animation:kLed 13s linear infinite;
+  }
+  .k-led.t{left:2px;right:2px;top:1px;height:2px;opacity:.6}
+  /* 벽 모서리 세로 LED — 글자와 겹치지 않는 가장자리 */
+  .k-led.v{
+    top:0;bottom:15%;width:2px;opacity:.42;
+    background:linear-gradient(180deg,#ff4f9a,#59e0ff,#a06bff,#ff4f9a);
+    background-size:100% 210%;
+    animation:kLedV 15s linear infinite;
+  }
+  .k-led.v.l{left:0}
+  .k-led.v.r{right:0;animation-direction:reverse}
+  @keyframes kLed{from{background-position:0 0}to{background-position:210% 0}}
+  @keyframes kLedV{from{background-position:0 0}to{background-position:0 210%}}
+
+  /* 천장 미러볼 + 반사 빛망울 */
+  .k-mir{
+    position:absolute;top:3.2%;left:50%;width:26px;height:26px;margin-left:-13px;border-radius:50%;
+    background:radial-gradient(circle at 33% 27%,#fff 0 11%,#dfe4f4 27%,#98a1bd 54%,#4a4f66 80%,#282a3a 100%);
+    box-shadow:0 0 14px rgba(190,206,255,.45),inset -2px -3px 6px rgba(0,0,0,.45);
+    opacity:.62;
+  }
+  .k-mir::before{content:"";position:absolute;left:50%;top:-30px;width:1px;height:30px;
+    background:linear-gradient(180deg,transparent,rgba(255,255,255,.32))}
+  .k-sp{position:absolute;left:50%;top:50%;width:230px;height:230px;margin:-115px 0 0 -115px;opacity:.75;
+    animation:kSpin 34s linear infinite}
+  .k-sp i{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;
+    box-shadow:0 0 5px rgba(210,225,255,.9)}
+  @keyframes kSpin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+
+  /* 스포트라이트 빔 (천장에서 내려와 좌우로 스윙) */
+  .k-beam{
+    position:absolute;top:-4%;left:21%;width:58%;height:112%;transform-origin:50% 0;
+    background:linear-gradient(180deg,rgba(255,120,205,.26),rgba(255,120,205,.05) 52%,transparent 78%);
+    clip-path:polygon(47% 0,53% 0,90% 100%,10% 100%);
+    -webkit-mask-image:linear-gradient(90deg,transparent 4%,#000 42%,#000 58%,transparent 96%);
+    mask-image:linear-gradient(90deg,transparent 4%,#000 42%,#000 58%,transparent 96%);
+    mix-blend-mode:screen;opacity:.85;
+    animation:kSweep 17s ease-in-out infinite alternate;
+    will-change:transform;
+  }
+  .k-beam.b2{left:-9%;width:62%;animation-duration:23s;animation-delay:-6s;
+    background:linear-gradient(180deg,rgba(96,196,255,.24),rgba(96,196,255,.05) 54%,transparent 80%)}
+  .k-beam.b3{left:52%;width:56%;animation-duration:20s;animation-delay:-11s;
+    background:linear-gradient(180deg,rgba(176,140,255,.22),rgba(176,140,255,.04) 56%,transparent 82%)}
+  @keyframes kSweep{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
+
+  /* 떠오르는 빛망울 */
+  .k-boke{position:absolute;inset:0}
+  .k-boke i{
+    position:absolute;bottom:10%;left:var(--x,20%);width:var(--s,6px);height:var(--s,6px);border-radius:50%;
+    background:radial-gradient(circle,rgba(255,235,250,.95),rgba(255,150,220,.35) 55%,transparent 74%);
+    animation:kBoke var(--d,18s) linear infinite;animation-delay:var(--dl,0s);opacity:.5;
+  }
+  @keyframes kBoke{
+    0%{transform:translate3d(0,0,0) scale(.7);opacity:0}
+    14%{opacity:.6}
+    72%{opacity:.45}
+    100%{transform:translate3d(var(--dx,12px),var(--dy,-40vh),0) scale(1.1);opacity:0}
+  }
+
+  /* 바닥 노래방 이퀄라이저 */
+  .k-eq{position:absolute;left:0;right:0;bottom:0;height:min(22px,17%);display:flex;align-items:flex-end;
+    gap:2px;padding:0 3px;opacity:.36}
+  .k-eq i{
+    flex:1 1 0;height:100%;border-radius:1px 1px 0 0;transform-origin:50% 100%;
+    background:linear-gradient(180deg,hsl(calc(196 + var(--i,0)*15) 95% 70%),hsl(calc(196 + var(--i,0)*15) 88% 46%));
+    animation:kEq var(--d,1.2s) ease-in-out infinite alternate;
+    transform:scaleY(var(--h,.5));
+  }
+  @keyframes kEq{from{transform:scaleY(calc(var(--h,.5) * .16))}to{transform:scaleY(var(--h,.5))}}
+
+  /* 아래쪽 무대 조명 — 앵무새가 서 있는 자리를 살짝 밝힌다 */
+  .k-stage{position:absolute;left:50%;bottom:-6%;width:78%;height:52%;margin-left:-39%;
+    background:radial-gradient(50% 60% at 50% 100%,rgba(255,186,120,.16),rgba(255,120,190,.08) 55%,transparent 76%);
+    mix-blend-mode:screen}
+  /* 천장 그림자 — 방의 위쪽 경계를 만들어 준다 */
+  .k-ceil{position:absolute;left:0;right:0;top:0;height:14%;
+    background:linear-gradient(180deg,rgba(0,0,0,.42),rgba(0,0,0,.12) 62%,transparent)}
+  /* 바닥 반사 + 비네트 */
+  .k-floor{position:absolute;left:0;right:0;bottom:0;height:15%;
+    background:linear-gradient(180deg,transparent,rgba(0,0,0,.5))}
+  .k-vig{position:absolute;inset:0;
+    background:radial-gradient(125% 90% at 50% 40%,transparent 48%,rgba(4,3,8,.6) 100%)}
+
+  /* 라이트(낮) 테마: 환하게 켜 둔 코노 방 */
+  html[data-theme="light"] .kono{
+    background:
+      radial-gradient(120% 62% at 50% -8%, rgba(146,120,226,.34), transparent 58%),
+      radial-gradient(80% 48% at 4% 42%, rgba(255,110,180,.3), transparent 70%),
+      radial-gradient(80% 48% at 96% 38%, rgba(70,196,255,.28), transparent 70%),
+      linear-gradient(180deg,#e6dff6 0%,#f4f0fd 42%,#e4ddf2 100%);
+  }
+  html[data-theme="light"] .kono::before{
+    background:
+      repeating-linear-gradient(90deg, rgba(76,52,120,.09) 0 1px, transparent 1px 54px),
+      repeating-linear-gradient(0deg, rgba(76,52,120,.075) 0 1px, transparent 1px 46px);
+    opacity:.8;
+  }
+  html[data-theme="light"] .k-led{opacity:.9;box-shadow:0 0 7px rgba(255,110,190,.35),0 0 16px rgba(130,120,255,.2)}
+  html[data-theme="light"] .k-led.v{opacity:.55}
+  html[data-theme="light"] .k-beam{opacity:.8;mix-blend-mode:normal;
+    background:linear-gradient(180deg,rgba(255,132,196,.42),rgba(255,132,196,.1) 52%,transparent 78%)}
+  html[data-theme="light"] .k-beam.b2{background:linear-gradient(180deg,rgba(110,200,255,.4),rgba(110,200,255,.1) 54%,transparent 80%)}
+  html[data-theme="light"] .k-beam.b3{background:linear-gradient(180deg,rgba(178,146,255,.34),rgba(178,146,255,.08) 56%,transparent 82%)}
+  html[data-theme="light"] .k-mir{opacity:.9;box-shadow:0 0 12px rgba(150,158,200,.5),inset -2px -3px 6px rgba(0,0,0,.22)}
+  html[data-theme="light"] .k-stage{background:radial-gradient(50% 60% at 50% 100%,rgba(255,196,140,.3),rgba(255,150,200,.14) 55%,transparent 76%);mix-blend-mode:normal}
+  html[data-theme="light"] .k-eq{opacity:.68}
+  html[data-theme="light"] .k-floor{background:linear-gradient(180deg,transparent,rgba(122,106,166,.34))}
+  html[data-theme="light"] .k-ceil{background:linear-gradient(180deg,rgba(96,78,140,.22),rgba(96,78,140,.06) 60%,transparent)}
+  html[data-theme="light"] .k-vig{background:radial-gradient(130% 95% at 50% 40%,transparent 55%,rgba(120,105,160,.2) 100%)}
+  @media (prefers-color-scheme: light){
+    html:not([data-theme="dark"]) .kono{
+      background:
+        radial-gradient(120% 62% at 50% -8%, rgba(146,120,226,.34), transparent 58%),
+        radial-gradient(80% 48% at 4% 42%, rgba(255,110,180,.3), transparent 70%),
+        radial-gradient(80% 48% at 96% 38%, rgba(70,196,255,.28), transparent 70%),
+        linear-gradient(180deg,#e6dff6 0%,#f4f0fd 42%,#e4ddf2 100%);
+    }
+    html:not([data-theme="dark"]) .kono::before{
+      background:
+        repeating-linear-gradient(90deg, rgba(76,52,120,.09) 0 1px, transparent 1px 54px),
+        repeating-linear-gradient(0deg, rgba(76,52,120,.075) 0 1px, transparent 1px 46px);
+      opacity:.85;
+    }
+    html:not([data-theme="dark"]) .k-led{opacity:.9;box-shadow:0 0 7px rgba(255,110,190,.35),0 0 16px rgba(130,120,255,.2)}
+    html:not([data-theme="dark"]) .k-led.v{opacity:.55}
+    html:not([data-theme="dark"]) .k-beam{opacity:.8;mix-blend-mode:normal;
+      background:linear-gradient(180deg,rgba(255,132,196,.42),rgba(255,132,196,.1) 52%,transparent 78%)}
+    html:not([data-theme="dark"]) .k-beam.b2{background:linear-gradient(180deg,rgba(110,200,255,.4),rgba(110,200,255,.1) 54%,transparent 80%)}
+    html:not([data-theme="dark"]) .k-beam.b3{background:linear-gradient(180deg,rgba(178,146,255,.34),rgba(178,146,255,.08) 56%,transparent 82%)}
+    html:not([data-theme="dark"]) .k-mir{opacity:.9;box-shadow:0 0 12px rgba(150,158,200,.5),inset -2px -3px 6px rgba(0,0,0,.22)}
+    html:not([data-theme="dark"]) .k-stage{background:radial-gradient(50% 60% at 50% 100%,rgba(255,196,140,.3),rgba(255,150,200,.14) 55%,transparent 76%);mix-blend-mode:normal}
+    html:not([data-theme="dark"]) .k-eq{opacity:.68}
+    html:not([data-theme="dark"]) .k-floor{background:linear-gradient(180deg,transparent,rgba(122,106,166,.34))}
+    html:not([data-theme="dark"]) .k-ceil{background:linear-gradient(180deg,rgba(96,78,140,.22),rgba(96,78,140,.06) 60%,transparent)}
+    html:not([data-theme="dark"]) .k-vig{background:radial-gradient(130% 95% at 50% 40%,transparent 55%,rgba(120,105,160,.2) 100%)}
+  }
+
+  /* ===== 채팅 글자 검은 윤곽선 (코노 조명 위에서도 선명하게) ===== */
+  #chatSec .msg .n,
+  #chatSec .msg .m,
+  #chatSec .msg .t,
+  #chatSec .msg .metag,
+  #chatSec .msg .rqtag,
+  #chatSec .msg.alert .a-msg,
+  #chatSec .msg.alert .amount,
+  #chatSec .chat-empty{
+    text-shadow:
+      -1px -1px 0 var(--ol),1px -1px 0 var(--ol),-1px 1px 0 var(--ol),1px 1px 0 var(--ol),
+      0 -1px 0 var(--ol),0 1px 0 var(--ol),-1px 0 0 var(--ol),1px 0 0 var(--ol),
+      0 0 4px var(--ol-soft);
+  }
+  #chatSec .msg .t{text-shadow:
+      -1px 0 0 var(--ol-soft),1px 0 0 var(--ol-soft),0 -1px 0 var(--ol-soft),0 1px 0 var(--ol-soft)}
+  #chatSec .chat-empty{color:var(--ink-2)}
+
+  /* ===== 노래하는 앵무새 (썬글라스 + 마이크) ===== */
   .parrot{
     position:absolute;left:50%;bottom:3px;transform:translateX(-50%);
     width:clamp(132px,42vmin,200px);max-width:calc(100% - 14px);
     aspect-ratio:200/220;max-height:calc(100% - 4px);
-    pointer-events:none;z-index:0;opacity:.34;
+    pointer-events:none;z-index:0;opacity:.52;
     transition:opacity .25s ease;
   }
   /* 라이트 테마: 흰 바탕에 묻히지 않도록 살짝 눌러 같은 정도의 은은함을 만든다 */
@@ -824,13 +1020,13 @@
   .parrot-fab[aria-pressed="false"]{opacity:.4;filter:grayscale(1)}
   @media (max-width:359px){ .parrot-fab{width:27px;height:27px;font-size:13px;top:4px;right:4px} }
 
+  /* 어깨(회전축) 기준 — 날개가 돌아도 어깨 관절이 몸 밖으로 나가지 않는다 */
   .pbird,.phead,.pcrest,.pwing,.ptail,.pbeak-up,.pbeak-low,.peye,.pmouth{transform-box:view-box}
-  /* 좌우 스웨이 + 통통 바운스(춤) — transform만 사용해 60fps 유지 */
   .parrot .pbird{transform-origin:100px 200px;animation:pDance 1.3s cubic-bezier(.45,0,.55,1) infinite}
   .parrot .phead{transform-origin:100px 118px;animation:pNod 1.3s cubic-bezier(.45,0,.55,1) infinite}
   .parrot .pcrest{transform-origin:100px 54px;animation:pCrest 1.3s ease-in-out infinite}
-  .parrot .pwing-l{transform-origin:78px 124px;animation:pFlapL .65s ease-in-out infinite}
-  .parrot .pwing-r{transform-origin:122px 124px;animation:pFlapR .65s ease-in-out infinite}
+  .parrot .pwing-l{transform-origin:74px 128px;animation:pFlapL .65s cubic-bezier(.45,0,.55,1) infinite}
+  .parrot .pwing-r{transform-origin:126px 132px;animation:pMicR .65s ease-in-out infinite}
   .parrot .ptail{transform-origin:100px 180px;animation:pTail 2.6s ease-in-out infinite}
   .parrot .pbeak-up{transform-origin:100px 98px;animation:pBeakUp .65s ease-in-out infinite}
   .parrot .pbeak-low{transform-origin:100px 112px;animation:pBeakLow .65s ease-in-out infinite}
@@ -860,8 +1056,8 @@
     100%{transform:rotate(4deg) translateY(0)}
   }
   @keyframes pCrest{0%{transform:rotate(-7deg)}30%{transform:rotate(8deg)}60%{transform:rotate(-4deg)}100%{transform:rotate(-7deg)}}
-  @keyframes pFlapL{0%,100%{transform:rotate(8deg)}50%{transform:rotate(-38deg)}}
-  @keyframes pFlapR{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(38deg)}}
+  @keyframes pFlapL{0%,100%{transform:rotate(4deg)}50%{transform:rotate(40deg)}}
+  @keyframes pMicR{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(5deg)}}
   @keyframes pTail{0%,100%{transform:rotate(2.5deg)}50%{transform:rotate(-5deg)}}
   @keyframes pBeakUp{0%,100%{transform:rotate(0deg)}38%{transform:rotate(-18deg)}62%{transform:rotate(-18deg)}}
   @keyframes pBeakLow{0%,100%{transform:rotate(0deg)}38%{transform:rotate(20deg)}62%{transform:rotate(20deg)}}
@@ -1157,8 +1353,8 @@
     .parrot .pbird{animation:pDance 1.3s cubic-bezier(.45,0,.55,1) infinite !important}
     .parrot .phead{animation:pNod 1.3s cubic-bezier(.45,0,.55,1) infinite !important}
     .parrot .pcrest{animation:pCrest 1.3s ease-in-out infinite !important}
-    .parrot .pwing-l{animation:pFlapL .65s ease-in-out infinite !important}
-    .parrot .pwing-r{animation:pFlapR .65s ease-in-out infinite !important}
+    .parrot .pwing-l{animation:pFlapL .65s cubic-bezier(.45,0,.55,1) infinite !important}
+    .parrot .pwing-r{animation:pMicR .65s ease-in-out infinite !important}
     .parrot .ptail{animation:pTail 2.6s ease-in-out infinite !important}
     .parrot .pbeak-up{animation:pBeakUp .65s ease-in-out infinite !important}
     .parrot .pbeak-low{animation:pBeakLow .65s ease-in-out infinite !important}
@@ -1318,6 +1514,18 @@
       </div>
     </div>
     <div class="chat-body">
+      <div class="kono" aria-hidden="true">
+        <div class="k-beam b1"></div><div class="k-beam b2"></div><div class="k-beam b3"></div>
+        <div class="k-mir"><span class="k-sp"><i style="left:18%;top:26%;opacity:0.90"></i><i style="left:72%;top:14%;opacity:0.70"></i><i style="left:88%;top:46%;opacity:0.80"></i><i style="left:30%;top:68%;opacity:0.65"></i><i style="left:60%;top:80%;opacity:0.75"></i><i style="left:12%;top:52%;opacity:0.50"></i><i style="left:46%;top:4%;opacity:0.60"></i><i style="left:80%;top:66%;opacity:0.55"></i></span></div>
+        <div class="k-led t"></div>
+        <div class="k-led v l"></div><div class="k-led v r"></div>
+        <div class="k-boke"><i style="--x:9%;--s:5px;--d:19s;--dl:-2s;--dx:16px"></i><i style="--x:27%;--s:4px;--d:24s;--dl:-9s;--dx:-12px"></i><i style="--x:47%;--s:7px;--d:21s;--dl:-14s;--dx:10px"></i><i style="--x:68%;--s:4px;--d:26s;--dl:-5s;--dx:-18px"></i><i style="--x:86%;--s:6px;--d:18s;--dl:-11s;--dx:12px"></i></div>
+        <div class="k-eq"><i style="--i:0;--h:0.28;--d:0.85s"></i><i style="--i:1;--h:0.74;--d:1.35s"></i><i style="--i:2;--h:0.48;--d:0.95s"></i><i style="--i:3;--h:0.93;--d:1.45s"></i><i style="--i:4;--h:0.67;--d:1.05s"></i><i style="--i:5;--h:0.41;--d:1.55s"></i><i style="--i:6;--h:0.87;--d:1.15s"></i><i style="--i:7;--h:0.61;--d:1.65s"></i><i style="--i:8;--h:0.35;--d:1.25s"></i><i style="--i:9;--h:0.80;--d:0.85s"></i><i style="--i:10;--h:0.54;--d:1.35s"></i><i style="--i:11;--h:0.28;--d:0.95s"></i><i style="--i:12;--h:0.74;--d:1.45s"></i><i style="--i:13;--h:0.48;--d:1.05s"></i><i style="--i:14;--h:0.93;--d:1.55s"></i><i style="--i:15;--h:0.67;--d:1.15s"></i></div>
+        <div class="k-stage"></div>
+        <div class="k-ceil"></div>
+        <div class="k-floor"></div>
+        <div class="k-vig"></div>
+      </div>
       <div class="scroll" id="chatList" aria-live="polite"></div>
       <button class="parrot-fab" id="parrotBtn" type="button" aria-pressed="true" aria-label="앵무새 애니메이션 켜기/끄기" title="노래하는 앵무새 켜기/끄기">🐦</button>
       <div class="parrot" id="parrot" aria-hidden="true">
@@ -1326,9 +1534,6 @@
           <defs>
             <linearGradient id="pBodyG" x1=".2" y1="0" x2=".8" y2="1">
               <stop offset="0" stop-color="#f2f4f7"/><stop offset=".55" stop-color="#d3d9e1"/><stop offset="1" stop-color="#aeb6c1"/>
-            </linearGradient>
-            <linearGradient id="pWingG" x1="0" y1="0" x2=".3" y2="1">
-              <stop offset="0" stop-color="#cfd6df"/><stop offset="1" stop-color="#98a2ae"/>
             </linearGradient>
             <linearGradient id="pHeadG" x1=".25" y1="0" x2=".75" y2="1">
               <stop offset="0" stop-color="#fff3b0"/><stop offset=".45" stop-color="#ffdf63"/><stop offset="1" stop-color="#f9c02c"/>
@@ -1340,11 +1545,40 @@
               <stop offset="0" stop-color="#d6dce4"/><stop offset="1" stop-color="#a9b2bd"/>
             </linearGradient>
             <radialGradient id="pCheekG">
-              <stop offset="0" stop-color="#ff7d3c" stop-opacity=".95"/>
-              <stop offset=".62" stop-color="#ff8040" stop-opacity=".8"/>
-              <stop offset="1" stop-color="#ff9250" stop-opacity="0"/>
+              <stop offset="0" stop-color="#ff7d3c" stop-opacity=".95"/><stop offset=".62" stop-color="#ff8040" stop-opacity=".8"/><stop offset="1" stop-color="#ff9250" stop-opacity="0"/>
             </radialGradient>
             <clipPath id="pHeadClip"><circle cx="100" cy="88" r="45"/></clipPath>
+
+            <!-- 깃털 한 장 (원점에서 아래로 뻗는 잎 모양) -->
+
+            <linearGradient id="pFthOutG" x1=".1" y1="0" x2=".7" y2="1">
+              <stop offset="0" stop-color="#bcc5d0"/><stop offset=".5" stop-color="#939eaa"/><stop offset="1" stop-color="#6d7885"/>
+            </linearGradient>
+            <linearGradient id="pFthInG" x1=".1" y1="0" x2=".7" y2="1">
+              <stop offset="0" stop-color="#d5dce4"/><stop offset=".5" stop-color="#adb7c2"/><stop offset="1" stop-color="#8794a1"/>
+            </linearGradient>
+
+            <!-- 선글라스 -->
+            <linearGradient id="pLensG" x1=".1" y1="0" x2=".9" y2="1">
+              <stop offset="0" stop-color="#3a3350"/><stop offset=".45" stop-color="#171626"/><stop offset="1" stop-color="#08080e"/>
+            </linearGradient>
+            <linearGradient id="pFrameG" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#ffe6a3"/><stop offset=".5" stop-color="#d8ab52"/><stop offset="1" stop-color="#a97f2c"/>
+            </linearGradient>
+            <linearGradient id="pShineG" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#9fe9ff" stop-opacity=".8"/><stop offset=".55" stop-color="#8fd0ff" stop-opacity=".14"/><stop offset="1" stop-color="#ff9ed6" stop-opacity=".45"/>
+            </linearGradient>
+            <clipPath id="pLensLClip"><rect x="63" y="81" width="34" height="25" rx="10" transform="rotate(-4 80 93)"/></clipPath>
+            <clipPath id="pLensRClip"><rect x="103" y="81" width="34" height="25" rx="10" transform="rotate(4 120 93)"/></clipPath>
+
+            <!-- 마이크 -->
+            <linearGradient id="pHandleG" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#1f232a"/><stop offset=".28" stop-color="#7f8792"/><stop offset=".5" stop-color="#e8ecf2"/><stop offset=".72" stop-color="#79818c"/><stop offset="1" stop-color="#1c2027"/>
+            </linearGradient>
+            <radialGradient id="pGrillG" cx=".35" cy=".28" r=".82">
+              <stop offset="0" stop-color="#fbfcfe"/><stop offset=".42" stop-color="#c3cbd5"/><stop offset=".78" stop-color="#8b949f"/><stop offset="1" stop-color="#5b636d"/>
+            </radialGradient>
+            <clipPath id="pGrillClip"><circle cx="122" cy="122" r="11.2"/></clipPath>
           </defs>
 
           <g class="pbird">
@@ -1363,12 +1597,36 @@
               <path d="M112 205 l-7 4 M112 205 v4 M112 205 l7 4"/>
             </g>
 
+            <!-- ================= 왼쪽 날개 (춤추며 펄럭) ================= -->
+            <!-- 몸통 뒤에 둔다. 어깨(74,128)가 회전축이고 몸통 안쪽은 몸이 가리므로
+                 어떤 각도로 펄럭여도 어깨 관절이 몸 밖으로 삐져나오지 않는다. -->
+            <g class="pwing-l">
+              <path d="M70 106 C56 114 45 132 42 152 C39 170 42 184 47 194
+                       C46 199 50 202 54 199 C56 191 58 185 61 179
+                       C62 187 65 193 69 197 C72 194 74 188 75 182
+                       C78 168 80 140 80 112 C80 105 75 101 70 106 Z" fill="url(#pFthOutG)"/>
+              <path d="M45 144 C53 150 60 158 65 167 C67 171 66 174 63 174 C58 166 51 158 43 152 Z" fill="#f2f6fa" opacity=".82"/>
+              <path d="M51 168 C56 171 60 172 64 171 M47 178 C51 181 55 182 59 181"
+                    stroke="#6f7985" stroke-width="1.2" fill="none" opacity=".3" stroke-linecap="round"/>
+            </g>
+
+            <!-- ================= 오른쪽 날개 (마이크를 든 채) ================= -->
+            <g class="pwing-r">
+              <path d="M130 106 C144 114 155 132 158 152 C161 170 158 184 153 194
+                       C154 199 150 202 146 199 C144 191 142 185 139 179
+                       C138 187 135 193 131 197 C128 194 126 188 125 182
+                       C122 168 120 140 120 112 C120 105 125 101 130 106 Z" fill="url(#pFthInG)"/>
+              <path d="M155 144 C147 150 140 158 135 167 C133 171 134 174 137 174 C142 166 149 158 157 152 Z" fill="#f2f6fa" opacity=".82"/>
+              <path d="M149 168 C144 171 140 172 136 171 M153 178 C149 181 145 182 141 181"
+                    stroke="#6f7985" stroke-width="1.2" fill="none" opacity=".3" stroke-linecap="round"/>
+            </g>
+
             <!-- 몸통 -->
             <path d="M100 108 C128 108 146 132 146 162 C146 188 126 204 100 204 C74 204 54 188 54 162 C54 132 72 108 100 108 Z" fill="url(#pBodyG)"/>
             <ellipse cx="100" cy="170" rx="26" ry="29" fill="#fdfbf3" opacity=".5"/>
 
             <g class="phead">
-              <!-- 볏 (노란 왕관 깃털 세 갈래) -->
+              <!-- 볏 -->
               <g class="pcrest" fill="url(#pCrestG)">
                 <path d="M83 54 C78 42 80 28 89 14 C93 26 95 36 96 44 C97 30 102 16 112 6 C114 22 112 36 110 46 C115 32 123 22 134 16 C127 32 119 44 113 54 C104 59 91 59 83 54 Z"/>
               </g>
@@ -1389,29 +1647,67 @@
                 <ellipse cx="118" cy="93" rx="8.2" ry="8.8" fill="#2b2119"/>
                 <circle cx="79.2" cy="89.8" r="2.8" fill="#fff"/>
                 <circle cx="115.2" cy="89.8" r="2.8" fill="#fff"/>
-                <circle cx="84.8" cy="96.4" r="1.3" fill="#fff" opacity=".85"/>
-                <circle cx="120.8" cy="96.4" r="1.3" fill="#fff" opacity=".85"/>
               </g>
 
-              <!-- 부리 (노래할 때 벌어짐) -->
+              <!-- 부리 -->
               <ellipse class="pmouth" cx="100" cy="112" rx="5" ry="4" fill="#8b4632"/>
               <path class="pbeak-low" d="M95 109 C97 116 103 116 105 109 Z" fill="#d98b58"/>
               <g class="pbeak-up">
                 <path d="M100 96 C107 96 111 101 110 106 C108 112 103 115 100 115 C97 115 92 112 90 106 C89 101 93 96 100 96 Z" fill="#f8c193"/>
                 <path d="M100 98 C104.6 98 107.6 101.6 106.4 105.6" stroke="#dc9b66" stroke-width="1.2" fill="none" opacity=".75"/>
               </g>
+
+              <!-- 선글라스 -->
+              <g class="pglass">
+                <path d="M63 91 C59 93 57 95 56 97" stroke="url(#pFrameG)" stroke-width="3" stroke-linecap="round" fill="none"/>
+                <path d="M137 91 C141 93 143 95 144 97" stroke="url(#pFrameG)" stroke-width="3" stroke-linecap="round" fill="none"/>
+                <g>
+                  <rect x="63" y="81" width="34" height="25" rx="10" transform="rotate(-4 80 93)" fill="url(#pLensG)" opacity=".93"/>
+                  <rect x="63" y="81" width="34" height="25" rx="10" transform="rotate(-4 80 93)" fill="none" stroke="url(#pFrameG)" stroke-width="2.6"/>
+                  <g clip-path="url(#pLensLClip)">
+                    <path d="M64 106 L86 79 L93 79 L70 107 Z" fill="url(#pShineG)" opacity=".45"/>
+                    <path d="M88 106 L99 82 L102 84 L92 107 Z" fill="#fff" opacity=".2"/>
+                    <ellipse cx="72" cy="88" rx="4.6" ry="3" fill="#fff" opacity=".28" transform="rotate(-25 72 88)"/>
+                  </g>
+                </g>
+                <g>
+                  <rect x="103" y="81" width="34" height="25" rx="10" transform="rotate(4 120 93)" fill="url(#pLensG)" opacity=".93"/>
+                  <rect x="103" y="81" width="34" height="25" rx="10" transform="rotate(4 120 93)" fill="none" stroke="url(#pFrameG)" stroke-width="2.6"/>
+                  <g clip-path="url(#pLensRClip)">
+                    <path d="M104 106 L126 79 L133 79 L110 107 Z" fill="url(#pShineG)" opacity=".45"/>
+                    <path d="M128 106 L139 82 L142 84 L132 107 Z" fill="#fff" opacity=".2"/>
+                    <ellipse cx="112" cy="88" rx="4.6" ry="3" fill="#fff" opacity=".28" transform="rotate(-25 112 88)"/>
+                  </g>
+                </g>
+                <path d="M97 90 C99 87 101 87 103 90" stroke="url(#pFrameG)" stroke-width="3" fill="none" stroke-linecap="round"/>
+              </g>
             </g>
 
-            <!-- 날개 -->
-            <g class="pwing-l">
-              <path d="M76 116 C58 120 46 138 44 162 C43 174 50 182 58 179 C54 160 58 134 78 124 Z" fill="url(#pWingG)"/>
-              <path d="M70 133 C62 146 58 160 58 172" stroke="#8b95a2" stroke-width="1.4" fill="none" opacity=".5"/>
-              <path d="M64 128 C55 143 51 158 51 170" stroke="#8b95a2" stroke-width="1.4" fill="none" opacity=".38"/>
+            <!-- ================= 마이크 ================= -->
+            <g class="pmic">
+              <path d="M142 152 L129 132" stroke="url(#pHandleG)" stroke-width="10.5" stroke-linecap="round"/>
+              <path d="M140 150 L131 136" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" opacity=".42"/>
+              <!-- 그릴 -->
+              <circle cx="122" cy="122" r="11.2" fill="url(#pGrillG)"/>
+              <g clip-path="url(#pGrillClip)" opacity=".62">
+                <g fill="#3c434c">
+                  <circle cx="116" cy="116" r=".7"/><circle cx="120.5" cy="115" r=".7"/><circle cx="125" cy="116" r=".7"/><circle cx="129" cy="118" r=".7"/>
+                  <circle cx="114" cy="120" r=".7"/><circle cx="118.5" cy="119.5" r=".7"/><circle cx="123" cy="120" r=".7"/><circle cx="127.5" cy="120.5" r=".7"/>
+                  <circle cx="116" cy="124" r=".7"/><circle cx="120.5" cy="124" r=".7"/><circle cx="125" cy="124.5" r=".7"/><circle cx="129" cy="125" r=".7"/>
+                  <circle cx="118" cy="128" r=".7"/><circle cx="122.5" cy="128.5" r=".7"/><circle cx="127" cy="129" r=".7"/>
+                </g>
+              </g>
+              <circle cx="122" cy="122" r="11.2" fill="none" stroke="#2b3038" stroke-width="1.1"/>
+              <circle cx="122" cy="122" r="11.2" fill="none" stroke="#ff6fae" stroke-width="2.4" stroke-dasharray="17 60" opacity=".85" transform="rotate(-24 122 122)"/>
+              <ellipse cx="117.4" cy="116.6" rx="4" ry="2.8" fill="#fff" opacity=".5" transform="rotate(-30 117.4 116.6)"/>
             </g>
-            <g class="pwing-r">
-              <path d="M124 116 C142 120 154 138 156 162 C157 174 150 182 142 179 C146 160 142 134 122 124 Z" fill="url(#pWingG)"/>
-              <path d="M130 133 C138 146 142 160 142 172" stroke="#8b95a2" stroke-width="1.4" fill="none" opacity=".5"/>
-              <path d="M136 128 C145 143 149 158 149 170" stroke="#8b95a2" stroke-width="1.4" fill="none" opacity=".38"/>
+            <!-- 마이크를 감싸 쥔 손(깃) -->
+            <g class="pgrip">
+              <!-- 마이크 자루를 감싸 쥔 날개(손) -->
+              <path d="M134 143 C140 140 147 141 150 146 C153 151 152 157 148 160 C143 163 137 161 134 157 C131 152 131 147 134 143 Z" fill="url(#pFthInG)"/>
+              <path d="M135 144 C141 141 147 142 150 147" stroke="#dbe2ea" stroke-width="2.2" fill="none" opacity=".55" stroke-linecap="round"/>
+              <path d="M136 152 C139 150 143 149 146 150 M136 156 C139 154 142 153 145 154"
+                    stroke="#5c6673" stroke-width="1.1" fill="none" opacity=".45" stroke-linecap="round"/>
             </g>
           </g>
         </svg>
