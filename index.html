@@ -791,66 +791,93 @@
   @keyframes bounce{0%,100%{transform:translateY(0);opacity:.4}50%{transform:translateY(-3px);opacity:1}}
 
   /* ---------------- 채팅창 노래하는 앵무새 (노랑왕관앵무·코카티엘) ---------------- */
-  /* 채팅 말풍선(z-index 1)보다 뒤(z-index 0)에 은은한 워터마크로 앉아, 춤추며 노래한다 */
+  /* 채팅 본문 래퍼: 말풍선(z-index 1) 뒤(z-index 0)에 앵무새가 앉고, 그 위 오른쪽 구석에 동그란 토글 버튼 */
+  .chat-body{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
   .parrot{
-    position:absolute;left:50%;bottom:0;transform:translateX(-50%);
-    width:clamp(124px,40vmin,196px);max-width:calc(100% - 18px);
-    aspect-ratio:200/216;max-height:calc(100% - 6px);
-    pointer-events:none;z-index:0;opacity:.24;
+    position:absolute;left:50%;bottom:3px;transform:translateX(-50%);
+    width:clamp(132px,42vmin,200px);max-width:calc(100% - 14px);
+    aspect-ratio:200/220;max-height:calc(100% - 4px);
+    pointer-events:none;z-index:0;opacity:.34;
     transition:opacity .25s ease;
   }
   /* 라이트 테마: 흰 바탕에 묻히지 않도록 살짝 눌러 같은 정도의 은은함을 만든다 */
-  html[data-theme="light"] .parrot{filter:brightness(.6) saturate(1.35)}
+  html[data-theme="light"] .parrot{opacity:.5;filter:brightness(.58) saturate(1.4)}
   @media (prefers-color-scheme: light){
-    html:not([data-theme="dark"]) .parrot{filter:brightness(.6) saturate(1.35)}
+    html:not([data-theme="dark"]) .parrot{opacity:.5;filter:brightness(.58) saturate(1.4)}
   }
   #chatSec.parrot-off .parrot{display:none}
   #chatList{position:relative;z-index:1}
   .parrot svg{width:100%;height:100%;display:block;overflow:visible}
-  .pbird,.phead,.pcrest,.pwing,.ptail,.pbeak-up,.pbeak-low,.peye{transform-box:view-box}
-  .parrot .pbird{transform-origin:102px 206px;animation:pSway 2.9s ease-in-out infinite}
-  .parrot .phead{transform-origin:102px 112px;animation:pNod 1.45s ease-in-out infinite}
-  .parrot .pcrest{transform-origin:100px 72px;animation:pCrest 1.9s ease-in-out infinite}
-  .parrot .pwing-l{transform-origin:86px 124px;animation:pFlapL .95s ease-in-out infinite}
-  .parrot .pwing-r{transform-origin:120px 126px;animation:pFlapR .95s ease-in-out infinite .12s}
-  .parrot .ptail{transform-origin:84px 176px;animation:pTail 2.9s ease-in-out infinite}
-  .parrot .pbeak-up{transform-origin:112px 74px;animation:pBeakUp .72s ease-in-out infinite}
-  .parrot .pbeak-low{transform-origin:127px 95px;animation:pBeakLow .72s ease-in-out infinite}
-  .parrot .peye{transform-origin:119px 63px;animation:pBlink 5.4s steps(1) infinite}
+
+  /* 앵무새 숨김/노출: 채팅창 맨 위 오른쪽 구석의 동그란 버튼 */
+  .parrot-fab{
+    position:absolute;top:5px;right:5px;z-index:4;
+    width:30px;height:30px;flex:none;border-radius:50%;
+    display:grid;place-items:center;line-height:1;font-size:15px;
+    background:color-mix(in srgb,var(--chassis) 84%,transparent);
+    border:1px solid color-mix(in srgb,var(--line) 80%,var(--ink));
+    box-shadow:0 2px 8px rgba(0,0,0,.3);
+    backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+    transition:transform .16s ease,opacity .16s ease;
+  }
+  .parrot-fab:active{transform:scale(.88)}
+  .parrot-fab[aria-pressed="false"]{opacity:.4;filter:grayscale(1)}
+  @media (max-width:359px){ .parrot-fab{width:27px;height:27px;font-size:13px;top:4px;right:4px} }
+
+  .pbird,.phead,.pcrest,.pwing,.ptail,.pbeak-up,.pbeak-low,.peye,.pmouth{transform-box:view-box}
+  /* 좌우 스웨이 + 통통 바운스(춤) — transform만 사용해 60fps 유지 */
+  .parrot .pbird{transform-origin:100px 200px;animation:pDance 1.3s cubic-bezier(.45,0,.55,1) infinite}
+  .parrot .phead{transform-origin:100px 118px;animation:pNod 1.3s cubic-bezier(.45,0,.55,1) infinite}
+  .parrot .pcrest{transform-origin:100px 54px;animation:pCrest 1.3s ease-in-out infinite}
+  .parrot .pwing-l{transform-origin:78px 124px;animation:pFlapL .65s ease-in-out infinite}
+  .parrot .pwing-r{transform-origin:122px 124px;animation:pFlapR .65s ease-in-out infinite}
+  .parrot .ptail{transform-origin:100px 180px;animation:pTail 2.6s ease-in-out infinite}
+  .parrot .pbeak-up{transform-origin:100px 98px;animation:pBeakUp .65s ease-in-out infinite}
+  .parrot .pbeak-low{transform-origin:100px 112px;animation:pBeakLow .65s ease-in-out infinite}
+  .parrot .pmouth{transform-origin:100px 112px;animation:pMouth .65s ease-in-out infinite}
+  .parrot .peye{transform-origin:100px 93px;animation:pBlink 4.4s steps(1) infinite}
   .parrot .pnote{
     position:absolute;font-family:var(--disp);line-height:1;color:var(--gold);opacity:0;
+    will-change:transform,opacity;
   }
-  .parrot .n1{right:6%;top:32%;font-size:16px;animation:pNote 4.2s ease-out infinite}
-  .parrot .n2{right:-2%;top:46%;font-size:12px;animation:pNote 4.6s ease-out infinite 1.3s}
-  .parrot .n3{right:15%;top:24%;font-size:10px;animation:pNote 5s ease-out infinite 2.6s}
-  /* 좌우 스웨이 + 머리 까딱 + 날개 펄럭 + 부리 뻐끔 (transform만 사용해 60fps 유지) */
-  @keyframes pSway{
-    0%,100%{transform:translateY(0) rotate(-2.2deg)}
-    25%{transform:translateY(-4px) rotate(.6deg)}
-    50%{transform:translateY(-1px) rotate(2.2deg)}
-    75%{transform:translateY(-3.4px) rotate(.4deg)}
+  .parrot .n1{left:64%;top:20%;font-size:22px;animation:pNoteR 3.7s ease-out infinite}
+  .parrot .n2{left:84%;top:34%;font-size:15px;animation:pNoteR 4.3s ease-out infinite 1.2s}
+  .parrot .n3{left:8%;top:30%;font-size:19px;animation:pNoteL 4s ease-out infinite .7s}
+  .parrot .n4{left:20%;top:16%;font-size:13px;animation:pNoteL 4.6s ease-out infinite 2.4s}
+
+  @keyframes pDance{
+    0%{transform:translate(-4px,2px) rotate(-5.5deg)}
+    25%{transform:translate(0,-9px) rotate(0deg)}
+    50%{transform:translate(4px,1px) rotate(5.5deg)}
+    75%{transform:translate(0,-7px) rotate(0deg)}
+    100%{transform:translate(-4px,2px) rotate(-5.5deg)}
   }
   @keyframes pNod{
-    0%,100%{transform:translateY(0) rotate(-6deg)}
-    35%{transform:translateY(-2px) rotate(2deg)}
-    65%{transform:translateY(-1px) rotate(5deg)}
+    0%{transform:rotate(4deg) translateY(0)}
+    25%{transform:rotate(-3deg) translateY(-3px)}
+    50%{transform:rotate(-6deg) translateY(0)}
+    75%{transform:rotate(-1deg) translateY(-2px)}
+    100%{transform:rotate(4deg) translateY(0)}
   }
-  @keyframes pCrest{
-    0%,100%{transform:rotate(3deg)}
-    40%{transform:rotate(-7deg)}
-    70%{transform:rotate(-2deg)}
+  @keyframes pCrest{0%{transform:rotate(-7deg)}30%{transform:rotate(8deg)}60%{transform:rotate(-4deg)}100%{transform:rotate(-7deg)}}
+  @keyframes pFlapL{0%,100%{transform:rotate(8deg)}50%{transform:rotate(-38deg)}}
+  @keyframes pFlapR{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(38deg)}}
+  @keyframes pTail{0%,100%{transform:rotate(2.5deg)}50%{transform:rotate(-5deg)}}
+  @keyframes pBeakUp{0%,100%{transform:rotate(0deg)}38%{transform:rotate(-18deg)}62%{transform:rotate(-18deg)}}
+  @keyframes pBeakLow{0%,100%{transform:rotate(0deg)}38%{transform:rotate(20deg)}62%{transform:rotate(20deg)}}
+  @keyframes pMouth{0%,100%{transform:scaleY(.2);opacity:.35}38%,62%{transform:scaleY(1);opacity:1}}
+  @keyframes pBlink{0%,92%{transform:scaleY(1)}94%,96%{transform:scaleY(.08)}98%{transform:scaleY(1)}}
+  @keyframes pNoteR{
+    0%{opacity:0;transform:translate(0,10px) rotate(-12deg) scale(.6)}
+    14%{opacity:.95}
+    55%{opacity:.8}
+    100%{opacity:0;transform:translate(30px,-78px) rotate(16deg) scale(1.15)}
   }
-  @keyframes pFlapL{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(12deg)}}
-  @keyframes pFlapR{0%,100%{transform:rotate(4deg)}50%{transform:rotate(-12deg)}}
-  @keyframes pTail{0%,100%{transform:rotate(1.5deg)}50%{transform:rotate(-2.5deg)}}
-  @keyframes pBeakUp{0%,100%{transform:rotate(0deg)}45%{transform:rotate(-10deg)}55%{transform:rotate(-8deg)}}
-  @keyframes pBeakLow{0%,100%{transform:rotate(0deg)}45%{transform:rotate(9deg)}55%{transform:rotate(7deg)}}
-  @keyframes pBlink{0%,93%{transform:scaleY(1)}95%,97%{transform:scaleY(.1)}100%{transform:scaleY(1)}}
-  @keyframes pNote{
-    0%{opacity:0;transform:translate(0,6px) rotate(-6deg) scale(.7)}
-    16%{opacity:.9}
-    60%{opacity:.75}
-    100%{opacity:0;transform:translate(14px,-46px) rotate(10deg) scale(1.05)}
+  @keyframes pNoteL{
+    0%{opacity:0;transform:translate(0,10px) rotate(10deg) scale(.6)}
+    14%{opacity:.95}
+    55%{opacity:.8}
+    100%{opacity:0;transform:translate(-30px,-70px) rotate(-16deg) scale(1.15)}
   }
 
   /* per-feature test chips */
@@ -1126,11 +1153,47 @@
   }
   @media (prefers-reduced-motion: reduce){
     *{animation:none !important;transition:none !important}
+    /* 움직임 줄이기 설정에서도 앵무새는 계속 춤추고 노래한다 (노래방 앰비언스) */
+    .parrot .pbird{animation:pDance 1.3s cubic-bezier(.45,0,.55,1) infinite !important}
+    .parrot .phead{animation:pNod 1.3s cubic-bezier(.45,0,.55,1) infinite !important}
+    .parrot .pcrest{animation:pCrest 1.3s ease-in-out infinite !important}
+    .parrot .pwing-l{animation:pFlapL .65s ease-in-out infinite !important}
+    .parrot .pwing-r{animation:pFlapR .65s ease-in-out infinite !important}
+    .parrot .ptail{animation:pTail 2.6s ease-in-out infinite !important}
+    .parrot .pbeak-up{animation:pBeakUp .65s ease-in-out infinite !important}
+    .parrot .pbeak-low{animation:pBeakLow .65s ease-in-out infinite !important}
+    .parrot .pmouth{animation:pMouth .65s ease-in-out infinite !important}
+    .parrot .peye{animation:pBlink 4.4s steps(1) infinite !important}
+    .parrot .n1{animation:pNoteR 3.7s ease-out infinite !important}
+    .parrot .n2{animation:pNoteR 4.3s ease-out infinite 1.2s !important}
+    .parrot .n3{animation:pNoteL 4s ease-out infinite .7s !important}
+    .parrot .n4{animation:pNoteL 4.6s ease-out infinite 2.4s !important}
     /* 움직임을 줄이는 설정에서도 박수 피드백은 보이게 (제자리에서 사라지는 효과만) */
     #fxLayer{display:block !important}
     #fxLayer .fx{display:block !important;animation-name:fxFade !important;
       animation-duration:1.2s !important;animation-timing-function:ease-out !important;
       animation-fill-mode:both !important;opacity:1}
+  }
+  /* ---------------- 완료·거절 펼침: 노래 재생 중 + 예약이 여러 곡이어도 목록이 잘리지 않게 ---------------- */
+  /* 신청곡 덱은 남는 높이를 먼저 가져가고(재생 중 곡 + 예약 여러 개), 그 안에서 대기 목록이 줄어들며
+     완료·거절 목록은 자기 높이를 끝까지 지킨 뒤 자체 스크롤한다. 채팅은 최소 높이만 남긴다. */
+  body.done-open #queueSec{flex:1 1 auto;min-height:190px;max-height:none}
+  body.done-open #queueScroll{flex:1 1 auto;min-height:34px}
+  body.done-open .done{flex:0 0 auto;overflow:hidden;display:flex;flex-direction:column}
+  body.done-open .done-head{flex:none}
+  body.done-open .done-list{flex:0 0 auto;max-height:min(96px,26dvh)}
+  body.done-open #chatSec{flex:1 1 132px;min-height:72px}
+  @media (max-height:700px){
+    /* 화면이 낮을 때 완료·거절을 펼치면 채팅이 몇 줄로 줄어드니 앵무새는 잠시 감춘다 */
+    body.done-open #chatSec .parrot{display:none}
+    body.done-open #queueSec{min-height:180px}
+    body.done-open .done-list{max-height:min(84px,24dvh)}
+    body.done-open #chatSec{flex:1 1 116px;min-height:64px}
+  }
+  @media (min-width:780px){
+    body.done-open #queueSec{flex:1 1 auto;min-height:0;max-height:none}
+    body.done-open #chatSec{flex:1 1 auto;min-height:0}
+    body.done-open .done-list{max-height:180px}
   }
 </style>
 </head>
@@ -1253,90 +1316,106 @@
         <button class="tchip" data-test="emoji" title="이모티콘 표시 테스트">이모지</button>
         <button class="tchip" data-test="clap" title="박수 파티클 테스트">박수</button>
       </div>
-      <button class="parrot-toggle" id="parrotBtn" type="button" aria-pressed="true" aria-label="앵무새 애니메이션 켜기/끄기" title="노래하는 앵무새 켜기/끄기">🐦</button>
     </div>
-    <div class="scroll" id="chatList" aria-live="polite"></div>
-    <div class="parrot" id="parrot" aria-hidden="true">
-      <span class="pnote n1">♪</span><span class="pnote n2">♫</span><span class="pnote n3">♪</span>
-      <svg viewBox="0 0 200 216" aria-hidden="true">
-        <defs>
-          <linearGradient id="pBodyG" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#dfe3e8"/><stop offset=".55" stop-color="#c3c9d1"/><stop offset="1" stop-color="#a5acb6"/>
-          </linearGradient>
-          <linearGradient id="pWingG" x1="0" y1="0" x2=".6" y2="1">
-            <stop offset="0" stop-color="#cbd1d9"/><stop offset="1" stop-color="#868e99"/>
-          </linearGradient>
-          <linearGradient id="pHeadG" x1=".15" y1="0" x2=".9" y2="1">
-            <stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f7b716"/>
-          </linearGradient>
-          <linearGradient id="pNapeG" x1="0" y1="0" x2="1" y2=".3">
-            <stop offset="0" stop-color="#b3bac4"/><stop offset="1" stop-color="#d6dbe2"/>
-          </linearGradient>
-          <clipPath id="pHeadClip"><circle cx="100" cy="78" r="34"/></clipPath>
-        </defs>
+    <div class="chat-body">
+      <div class="scroll" id="chatList" aria-live="polite"></div>
+      <button class="parrot-fab" id="parrotBtn" type="button" aria-pressed="true" aria-label="앵무새 애니메이션 켜기/끄기" title="노래하는 앵무새 켜기/끄기">🐦</button>
+      <div class="parrot" id="parrot" aria-hidden="true">
+        <span class="pnote n1">♪</span><span class="pnote n2">♫</span><span class="pnote n3">♪</span><span class="pnote n4">♫</span>
+        <svg viewBox="0 0 200 220" aria-hidden="true">
+          <defs>
+            <linearGradient id="pBodyG" x1=".2" y1="0" x2=".8" y2="1">
+              <stop offset="0" stop-color="#f2f4f7"/><stop offset=".55" stop-color="#d3d9e1"/><stop offset="1" stop-color="#aeb6c1"/>
+            </linearGradient>
+            <linearGradient id="pWingG" x1="0" y1="0" x2=".3" y2="1">
+              <stop offset="0" stop-color="#cfd6df"/><stop offset="1" stop-color="#98a2ae"/>
+            </linearGradient>
+            <linearGradient id="pHeadG" x1=".25" y1="0" x2=".75" y2="1">
+              <stop offset="0" stop-color="#fff3b0"/><stop offset=".45" stop-color="#ffdf63"/><stop offset="1" stop-color="#f9c02c"/>
+            </linearGradient>
+            <linearGradient id="pCrestG" x1=".2" y1="1" x2=".6" y2="0">
+              <stop offset="0" stop-color="#f5b71f"/><stop offset=".55" stop-color="#ffdc5c"/><stop offset="1" stop-color="#fff0a6"/>
+            </linearGradient>
+            <linearGradient id="pCapG" x1=".3" y1="0" x2=".7" y2="1">
+              <stop offset="0" stop-color="#d6dce4"/><stop offset="1" stop-color="#a9b2bd"/>
+            </linearGradient>
+            <radialGradient id="pCheekG">
+              <stop offset="0" stop-color="#ff7d3c" stop-opacity=".95"/>
+              <stop offset=".62" stop-color="#ff8040" stop-opacity=".8"/>
+              <stop offset="1" stop-color="#ff9250" stop-opacity="0"/>
+            </radialGradient>
+            <clipPath id="pHeadClip"><circle cx="100" cy="88" r="45"/></clipPath>
+          </defs>
 
-        <g class="pbird">
-          <!-- 긴 꼬리 -->
-          <g class="ptail">
-            <path d="M84 174 C68 190 50 204 30 214 C52 214 76 202 94 184 Z" fill="#9aa2ac"/>
-            <path d="M68 200 C54 206 42 211 30 214 C46 212 58 206 70 200 Z" fill="#c0c6ce"/>
-          </g>
-
-          <!-- 발 -->
-          <g fill="none" stroke="#c69c86" stroke-width="5.5" stroke-linecap="round">
-            <path d="M94 186 v10"/><path d="M116 186 v10"/>
-          </g>
-          <g fill="none" stroke="#a87f6c" stroke-width="3.2" stroke-linecap="round">
-            <path d="M94 196 l-8 5 M94 196 v6 M94 196 l8 5"/>
-            <path d="M116 196 l-8 5 M116 196 v6 M116 196 l8 5"/>
-          </g>
-
-          <!-- 몸통 -->
-          <ellipse cx="102" cy="150" rx="41" ry="50" fill="url(#pBodyG)"/>
-          <ellipse cx="100" cy="168" rx="18" ry="22" fill="#f2eee4" opacity=".22"/>
-
-          <g class="phead">
-            <!-- 볏 (노란 왕관 깃털) -->
-            <g class="pcrest" fill="url(#pHeadG)">
-              <path d="M90 72 Q89.2 47.4 64 12 Q65.6 38.4 90 72 Z"/>
-              <path d="M100 72 Q104.2 44.6 84 0 Q80.3 29.6 100 72 Z"/>
-              <path d="M108 72 Q116.2 52.7 110 16 Q101.7 37 108 72 Z"/>
+          <g class="pbird">
+            <!-- 꼬리 -->
+            <g class="ptail">
+              <path d="M92 176 C82 192 72 204 60 212 C72 212 88 200 98 186 Z" fill="#a2abb6"/>
+              <path d="M108 176 C118 192 128 204 140 212 C128 212 112 200 102 186 Z" fill="#b3bcc7"/>
             </g>
 
-            <!-- 머리 -->
-            <circle cx="100" cy="78" r="34" fill="url(#pHeadG)"/>
-            <g clip-path="url(#pHeadClip)">
-              <path d="M62 40 C86 42 97 61 92 78 C87 95 76 106 66 114 L48 114 L48 38 Z" fill="url(#pNapeG)"/>
+            <!-- 발 -->
+            <g stroke="#e3a672" stroke-width="5" stroke-linecap="round" fill="none">
+              <path d="M88 196 v9"/><path d="M112 196 v9"/>
+            </g>
+            <g stroke="#d0915f" stroke-width="3" stroke-linecap="round" fill="none">
+              <path d="M88 205 l-7 4 M88 205 v4 M88 205 l7 4"/>
+              <path d="M112 205 l-7 4 M112 205 v4 M112 205 l7 4"/>
             </g>
 
-            <!-- 볼터치 -->
-            <ellipse cx="112" cy="81" rx="9.5" ry="8.5" fill="#ff7a3d" opacity=".95"/>
+            <!-- 몸통 -->
+            <path d="M100 108 C128 108 146 132 146 162 C146 188 126 204 100 204 C74 204 54 188 54 162 C54 132 72 108 100 108 Z" fill="url(#pBodyG)"/>
+            <ellipse cx="100" cy="170" rx="26" ry="29" fill="#fdfbf3" opacity=".5"/>
 
-            <!-- 눈 -->
-            <g class="peye">
-              <ellipse cx="119" cy="63" rx="5.6" ry="6.2" fill="#2a211b"/>
-              <circle cx="117" cy="60.6" r="1.8" fill="#fff"/>
+            <g class="phead">
+              <!-- 볏 (노란 왕관 깃털 세 갈래) -->
+              <g class="pcrest" fill="url(#pCrestG)">
+                <path d="M83 54 C78 42 80 28 89 14 C93 26 95 36 96 44 C97 30 102 16 112 6 C114 22 112 36 110 46 C115 32 123 22 134 16 C127 32 119 44 113 54 C104 59 91 59 83 54 Z"/>
+              </g>
+
+              <!-- 머리 -->
+              <circle cx="100" cy="88" r="45" fill="url(#pHeadG)"/>
+              <g clip-path="url(#pHeadClip)">
+                <path d="M52 84 C54 54 74 36 100 36 C126 36 146 54 148 84 C142 64 132 54 120 56 C112 50 106 50 100 55 C94 50 88 50 80 56 C68 54 58 64 52 84 Z" fill="url(#pCapG)"/>
+              </g>
+
+              <!-- 볼터치 -->
+              <ellipse cx="67" cy="108" rx="13" ry="12" fill="url(#pCheekG)"/>
+              <ellipse cx="133" cy="108" rx="13" ry="12" fill="url(#pCheekG)"/>
+
+              <!-- 눈 -->
+              <g class="peye">
+                <ellipse cx="82" cy="93" rx="8.2" ry="8.8" fill="#2b2119"/>
+                <ellipse cx="118" cy="93" rx="8.2" ry="8.8" fill="#2b2119"/>
+                <circle cx="79.2" cy="89.8" r="2.8" fill="#fff"/>
+                <circle cx="115.2" cy="89.8" r="2.8" fill="#fff"/>
+                <circle cx="84.8" cy="96.4" r="1.3" fill="#fff" opacity=".85"/>
+                <circle cx="120.8" cy="96.4" r="1.3" fill="#fff" opacity=".85"/>
+              </g>
+
+              <!-- 부리 (노래할 때 벌어짐) -->
+              <ellipse class="pmouth" cx="100" cy="112" rx="5" ry="4" fill="#8b4632"/>
+              <path class="pbeak-low" d="M95 109 C97 116 103 116 105 109 Z" fill="#d98b58"/>
+              <g class="pbeak-up">
+                <path d="M100 96 C107 96 111 101 110 106 C108 112 103 115 100 115 C97 115 92 112 90 106 C89 101 93 96 100 96 Z" fill="#f8c193"/>
+                <path d="M100 98 C104.6 98 107.6 101.6 106.4 105.6" stroke="#dc9b66" stroke-width="1.2" fill="none" opacity=".75"/>
+              </g>
             </g>
 
-            <!-- 부리 -->
-            <path class="pbeak-low" d="M127 94 C131 96 134 99 133 102 C130 104 127 101 126 98 Z" fill="#d79c78"/>
-            <g class="pbeak-up">
-              <path d="M121 74 C133 75 142 82 141 89 C140 96 134 100 129 98 C133 91 130 82 121 74 Z" fill="#eeb98f"/>
-              <ellipse cx="127" cy="79" rx="1.9" ry="1.2" fill="#c07c48" transform="rotate(-16 127 79)"/>
+            <!-- 날개 -->
+            <g class="pwing-l">
+              <path d="M76 116 C58 120 46 138 44 162 C43 174 50 182 58 179 C54 160 58 134 78 124 Z" fill="url(#pWingG)"/>
+              <path d="M70 133 C62 146 58 160 58 172" stroke="#8b95a2" stroke-width="1.4" fill="none" opacity=".5"/>
+              <path d="M64 128 C55 143 51 158 51 170" stroke="#8b95a2" stroke-width="1.4" fill="none" opacity=".38"/>
+            </g>
+            <g class="pwing-r">
+              <path d="M124 116 C142 120 154 138 156 162 C157 174 150 182 142 179 C146 160 142 134 122 124 Z" fill="url(#pWingG)"/>
+              <path d="M130 133 C138 146 142 160 142 172" stroke="#8b95a2" stroke-width="1.4" fill="none" opacity=".5"/>
+              <path d="M136 128 C145 143 149 158 149 170" stroke="#8b95a2" stroke-width="1.4" fill="none" opacity=".38"/>
             </g>
           </g>
-
-          <!-- 왼쪽 날개 (뒤쪽) -->
-          <g class="pwing-l">
-            <path d="M88 118 C70 112 48 118 32 134 C30 140 34 146 40 149 C48 143 56 138 64 135 C58 143 58 150 62 154 C72 152 82 148 88 143 Z" fill="#8d95a0"/>
-          </g>
-
-          <!-- 오른쪽 날개 (앞쪽) -->
-          <g class="pwing-r">
-            <path d="M116 122 C134 116 156 122 172 138 C174 144 170 150 164 153 C156 147 148 142 140 139 C146 147 146 154 142 158 C132 156 122 152 116 147 Z" fill="url(#pWingG)"/>
-          </g>
-        </g>
-      </svg>
+        </svg>
+      </div>
     </div>
   </section>
 </main>
