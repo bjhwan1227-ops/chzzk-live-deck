@@ -521,7 +521,7 @@
   /* 가로 화면이 아니면 바깥은 절대 늘어나지 않는다. 넘치는 것은 이 안에서만 스크롤. */
   #queueSec{flex:0 1 auto;min-height:0;max-height:26dvh;transition:max-height .2s ease}
   body.has-stage #queueSec{max-height:20dvh}
-  body.done-open #queueSec{max-height:42dvh}
+  body.done-open #queueSec{max-height:52dvh}
   /* 신청곡이 3건 이상 쌓이면: 목록과 채팅이 남는 공간을 나눠 갖고, 채팅은 최소 높이 유지 */
   body.queue-tall #queueSec{flex:1 1 0;max-height:52dvh}
   body.queue-tall #chatSec{flex:1 1 0;min-height:104px}
@@ -671,6 +671,8 @@
     opacity:1;transition:opacity .15s ease;
   }
   .done.more.at-end::after{opacity:0}
+  /* 완료·거절을 펼친 동안에는 채팅이 남는 높이를 양보해서 신청곡이 가려지지 않게 한다 */
+  body.done-open #chatSec{flex:1 1 0;min-height:72px}
   .done-row{
     display:flex;align-items:center;gap:5px;min-width:0;
     border:1px solid var(--line-soft);border-radius:6px;padding:3px 6px;
