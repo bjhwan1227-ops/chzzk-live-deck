@@ -17,10 +17,12 @@ import base64
 import hashlib
 import json
 import os
+import re
 import socket
 import ssl
 import struct
 import time
+from datetime import datetime, timezone
 
 import requests
 
@@ -281,7 +283,7 @@ def recent_chat(chat_channel_id, token, want=50, budget=6.0):
 
     반환: (list of dict, error or None)
     각 dict: {nickname, message, time(ms), userIdHash, typeCode, status,
-              kind, meta, anonymous}
+              kind, meta, emojis}
     """
     started = time.time()
     host = chat_ws_host(chat_channel_id)
@@ -379,6 +381,8 @@ def recent_chat(chat_channel_id, token, want=50, budget=6.0):
                             "status": m.get("messageStatusType"),
                             "kind": kind,
                             "meta": meta,
+                            # 본문의 {:emojiId:} 토큰에 대응하는 이미지 주소
+                            "emojis": clean_emojis(extras.get("emojis")),
                         }
                     )
                 return messages, None
@@ -388,6 +392,188 @@ def recent_chat(chat_channel_id, token, want=50, budget=6.0):
     finally:
         if ws is not None:
             ws.close()
+
+
+# ---------------------------------------------------------------- 이모티콘
+
+EMOJI_ID_RE = re.compile(r"^[A-Za-z0-9_\-]{1,40}$")
+# 치지직 이모티콘 이미지가 올라가는 호스트 (ssl.pstatic.net, nng-phinf.pstatic.net ...)
+EMOJI_HOST_SUFFIXES = ("pstatic.net", "naver.com", "naver.net")
+
+
+def clean_emojis(value):
+    """채팅 extras.emojis -> {emojiId: https URL} 만 남긴다.
+
+    extras.emojis는 `{"d_91": "https://ssl.pstatic.net/.../c_19.png"}` 형태의
+    평범한 객체(없으면 빈 문자열)다. 화면에 <img>로 넣을 값이므로 https + 허용
+    호스트만 통과시키고, 개수·길이를 제한한다.
+    """
+    data = _loads(value) if not isinstance(value, dict) else value
+    if not isinstance(data, dict):
+        return {}
+    out = {}
+    for key, url in data.items():
+        if len(out) >= 30:
+            break
+        if not isinstance(key, str) or not EMOJI_ID_RE.match(key):
+            continue
+        if not isinstance(url, str) or not url.startswith("https://") or len(url) > 512:
+            continue
+        rest = url[len("https://"):]
+        host = re.split(r"[/?#]", rest, maxsplit=1)[0].lower()
+        if "@" in host or ":" in host:
+            continue
+        if not any(host == h or host.endswith("." + h) for h in EMOJI_HOST_SUFFIXES):
+            continue
+        out[key] = url
+    return out
+
+
+# ---------------------------------------------------------------- 방송 지연
+
+HOLD_BACK_DEFAULT = 3.0      # LL-HLS PART-HOLD-BACK 기본값 (초)
+
+
+def hls_playback_path(detail):
+    """live-detail의 livePlaybackJson에서 HLS 마스터 플레이리스트 주소를 꺼낸다."""
+    if not isinstance(detail, dict):
+        return None
+    try:
+        playback = json.loads(detail.get("livePlaybackJson") or "{}")
+    except (TypeError, ValueError):
+        return None
+    for media in (playback.get("media") or []):
+        if not isinstance(media, dict):
+            continue
+        if str(media.get("protocol") or "").upper().startswith("HLS") and media.get("path"):
+            return media["path"]
+    return None
+
+
+def _iso_ms(value):
+    """'2026-12-09T12:31:26.600Z' -> epoch ms."""
+    text = str(value or "").strip()
+    if not text:
+        return None
+    if text.endswith("Z"):
+        text = text[:-1] + "+00:00"
+    try:
+        dt = datetime.fromisoformat(text)
+    except ValueError:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return int(dt.timestamp() * 1000)
+
+
+def parse_live_edge(playlist):
+    """LL-HLS chunklist -> 지금 재생 가능한 마지막 지점의 벽시계 시각.
+
+    #EXT-X-PROGRAM-DATE-TIME 이 붙은 세그먼트 길이(EXTINF)를 더하고, 아직
+    완성되지 않은 마지막 세그먼트의 파트(PART) 길이까지 더한다.
+    반환: {"edge_ms", "hold_ms", "parts"} / 읽을 수 없으면 None
+    """
+    if not playlist:
+        return None
+    seg_start = None
+    complete_end = None
+    partial = 0.0
+    hold = None
+    for line in playlist.splitlines():
+        s = line.strip()
+        if s.startswith("#EXT-X-PROGRAM-DATE-TIME:"):
+            ts = _iso_ms(s.split(":", 1)[1])
+            if ts is not None:
+                seg_start = ts
+        elif s.startswith("#EXTINF:"):
+            try:
+                dur = float(s.split(":", 1)[1].split(",", 1)[0])
+            except (ValueError, IndexError):
+                continue
+            if seg_start is not None and dur > 0:
+                complete_end = seg_start + int(dur * 1000)
+                seg_start = complete_end
+                partial = 0.0
+        elif s.startswith("#EXT-X-PART:"):
+            m = re.search(r"DURATION=([0-9.]+)", s)
+            if m:
+                try:
+                    partial += float(m.group(1))
+                except ValueError:
+                    pass
+        elif s.startswith("#EXT-X-SERVER-CONTROL:"):
+            m = re.search(r"PART-HOLD-BACK=([0-9.]+)", s)
+            if m:
+                try:
+                    hold = float(m.group(1))
+                except ValueError:
+                    pass
+    if complete_end is None:
+        return None
+    return {
+        "edge_ms": complete_end + int(partial * 1000),
+        "hold_ms": int(round((hold if hold else HOLD_BACK_DEFAULT) * 1000)),
+        "parts": round(partial, 3),
+    }
+
+
+def _get_text(url, timeout):
+    r = requests.get(url, headers=_headers(), timeout=max(0.5, timeout))
+    if r.status_code != 200:
+        return None
+    return r.text
+
+
+def stream_delay(master_url, timeout=1.6):
+    """치지직 라이브가 지금 몇 초 뒤처져 있는지 잰다.
+
+    마스터 플레이리스트 -> 가장 낮은 화질의 chunklist -> 마지막 파트 시각.
+    지연 = (지금 - 라이브 엣지) + 플레이어 홀드백. 회선·기기에 따라 ±1초 정도
+    차이가 나는 추정값이다. 실패하면 None.
+    """
+    if not master_url or not str(master_url).startswith("https://"):
+        return None
+    started = time.time()
+
+    def left(minimum=0.6):
+        return max(minimum, timeout - (time.time() - started))
+
+    try:
+        master = _get_text(master_url, left())
+        if not master:
+            return None
+        variants = []
+        bandwidth = 0
+        for line in master.splitlines():
+            s = line.strip()
+            if s.startswith("#EXT-X-STREAM-INF:"):
+                m = re.search(r"BANDWIDTH=(\d+)", s)
+                bandwidth = int(m.group(1)) if m else 0
+            elif s and not s.startswith("#"):
+                variants.append((bandwidth, s))
+        if not variants:
+            return None
+        # 화질이 낮은 쪽이 가장 가볍다 (내용·시각 정보는 같다)
+        _, variant = min(variants, key=lambda v: v[0])
+        base = master_url.split("?", 1)[0].rsplit("/", 1)[0]
+        url = variant if variant.startswith("http") else base + "/" + variant
+        chunklist = _get_text(url, left())
+        edge = parse_live_edge(chunklist)
+        if not edge:
+            return None
+        now_ms = int(time.time() * 1000)
+        edge_lag = now_ms - edge["edge_ms"]
+        if edge_lag < -3000 or edge_lag > 60000:
+            return None
+        edge_lag = max(0, edge_lag)
+        return {
+            "edge_lag_ms": edge_lag,
+            "hold_ms": edge["hold_ms"],
+            "delay_ms": edge_lag + edge["hold_ms"],
+            "at": now_ms,
+        }
+    except Exception:
+        return None
 
 
 def _decode(raw):

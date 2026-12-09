@@ -202,6 +202,17 @@
     font-family:var(--cond);font-style:normal;font-size:8.5px;font-weight:800;
     letter-spacing:.12em;text-transform:uppercase;color:var(--dim-2);
   }
+  /* 방송 지연 — 1초마다 갱신되는 추정값 */
+  .delay{
+    flex:none;display:inline-flex;align-items:center;gap:3px;
+    font-family:var(--cond);font-size:8.5px;font-weight:800;letter-spacing:.06em;
+    color:var(--gold);background:color-mix(in srgb,var(--gold) 11%,transparent);
+    border:1px solid color-mix(in srgb,var(--gold) 30%,var(--line));
+    border-radius:5px;padding:1px 5px;line-height:1.45;
+  }
+  .delay b{font-family:var(--mono);font-size:9.5px;font-weight:800;letter-spacing:-.02em}
+  .delay.stale{color:var(--dim-2);background:var(--well);border-color:var(--line)}
+  .delay.stale b{color:var(--dim)}
   .auto{
     flex:none;display:inline-flex;align-items:center;gap:3px;
     border:1px solid var(--line);border-radius:6px;padding:2px 5px;
@@ -488,9 +499,14 @@
 
   /* ---------------- request strips ---------------- */
   /* 가로 화면이 아니면 바깥은 절대 늘어나지 않는다. 넘치는 것은 이 안에서만 스크롤. */
-  #queueSec{flex:0 1 auto;min-height:0;max-height:26dvh}
+  #queueSec{flex:0 1 auto;min-height:0;max-height:26dvh;transition:max-height .2s ease}
   body.has-stage #queueSec{max-height:20dvh}
   body.done-open #queueSec{max-height:42dvh}
+  /* 예약이 2곡 이상 쌓이면: 목록이 한눈에 보이게 늘리고, 채팅은 최소 높이를 지킨다 */
+  body.resv-many #queueSec{max-height:52dvh}
+  body.resv-many.has-stage #queueSec{max-height:48dvh}
+  body.resv-many.done-open #queueSec{max-height:52dvh}
+  body.resv-many #chatSec{flex:1 1 auto;min-height:104px}
   #queueScroll{flex:1 1 auto;padding:0}
   #queueList{display:flex;flex-direction:column}
   .strip{
@@ -660,7 +676,7 @@
   }
 
   /* ---------------- chat ---------------- */
-  #chatSec{flex:1 1 auto;min-height:104px}
+  #chatSec{flex:1 1 auto;min-height:104px;position:relative}
   #chatList{flex:1 1 auto;padding:6px;display:flex;flex-direction:column;gap:4px}
   .msg{
     display:flex;flex-direction:column;gap:1px;min-width:0;
@@ -679,6 +695,12 @@
   }
   .msg .t{margin-left:auto;flex:none;font-family:var(--mono);font-size:9px;color:var(--dim)}
   .msg .m{font-size:13.5px;color:var(--ink);opacity:.94;overflow-wrap:anywhere;letter-spacing:-.01em}
+  /* 치지직 이모티콘 이미지 — 글자 높이에 맞춰 그린다 */
+  .msg .m img.emo,.msg .a-msg img.emo{
+    height:1.45em;width:auto;vertical-align:-.32em;margin:0 1px;
+    border-radius:4px;object-fit:contain;background:transparent;
+  }
+  .msg.alert .a-msg img.emo{height:1.35em;vertical-align:-.28em}
   .msg.self{background:color-mix(in srgb,var(--ok) 9%,var(--chassis))}
   .msg.self .m{color:color-mix(in srgb,var(--ok) 80%,var(--ink));opacity:1}
   .msg.hit{background:color-mix(in srgb,var(--gold) 9%,var(--chassis))}
@@ -740,6 +762,54 @@
   .dots i:nth-child(2){animation-delay:.15s}
   .dots i:nth-child(3){animation-delay:.3s}
   @keyframes bounce{0%,100%{transform:translateY(0);opacity:.4}50%{transform:translateY(-3px);opacity:1}}
+
+  /* ---------------- 채팅창 노래하는 앵무새 (코카티엘) ---------------- */
+  .parrot{
+    position:absolute;right:5px;bottom:5px;width:68px;height:74px;
+    pointer-events:none;z-index:3;opacity:.94;
+    filter:drop-shadow(0 3px 6px rgba(0,0,0,.28));
+    transition:opacity .25s ease;
+  }
+  #chatSec.parrot-off .parrot{display:none}
+  /* 마지막 채팅이 앵무새에 가리지 않게 바닥 여백을 준다 */
+  #chatSec.parrot-on #chatList{padding-bottom:56px}
+  .parrot svg{width:100%;height:100%;overflow:visible;display:block}
+  .parrot .pbird{transform-origin:50% 92%;animation:pBob 2.6s ease-in-out infinite}
+  .parrot .pcrest{transform-origin:32px 22px;animation:pCrest 2.6s ease-in-out infinite}
+  .parrot .pbeak{transform-origin:22px 30px;animation:pSing 1.7s ease-in-out infinite}
+  .parrot .pbeak-lower{transform-origin:23px 34px;animation:pSing 1.7s ease-in-out infinite .08s}
+  .parrot .peye{animation:pBlink 5.2s steps(1) infinite}
+  .parrot .pnote{
+    position:absolute;font-family:var(--disp);font-size:12px;line-height:1;
+    color:var(--gold);opacity:0;text-shadow:0 1px 2px rgba(0,0,0,.35);
+  }
+  .parrot .n1{right:6px;top:22px;animation:pNote 3s ease-out infinite}
+  .parrot .n2{right:-1px;top:34px;font-size:10px;animation:pNote 3s ease-out infinite 1.1s}
+  .parrot .n3{right:11px;top:16px;font-size:9px;animation:pNote 3s ease-out infinite 2.1s}
+  body:not(.live) #chatSec.parrot-on .parrot{opacity:.5}
+  body:not(.live) .parrot .pnote{display:none}
+  body:not(.live) .parrot .pbird,
+  body:not(.live) .parrot .pcrest,
+  body:not(.live) .parrot .pbeak,
+  body:not(.live) .parrot .pbeak-lower,
+  body:not(.live) .parrot .peye{animation-play-state:paused}
+  @keyframes pBob{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-2.4px) rotate(-1.2deg)}}
+  @keyframes pCrest{0%,100%{transform:rotate(0deg)}45%{transform:rotate(-6deg)}70%{transform:rotate(3deg)}}
+  @keyframes pSing{0%,100%{transform:scaleY(1)}45%{transform:scaleY(.45)}60%{transform:scaleY(1.2)}}
+  @keyframes pBlink{0%,94%{transform:scaleY(1)}96%,98%{transform:scaleY(.12)}100%{transform:scaleY(1)}}
+  @keyframes pNote{
+    0%{opacity:0;transform:translate(0,4px) scale(.7)}
+    18%{opacity:.95}
+    70%{opacity:.8}
+    100%{opacity:0;transform:translate(5px,-18px) scale(1.05)}
+  }
+  .parrot-toggle{
+    flex:none;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;
+    font-size:11px;line-height:1;border-radius:5px;border:1px solid var(--line);
+    background:var(--well);opacity:.55;
+  }
+  .parrot-toggle[aria-pressed="true"]{opacity:1;border-color:color-mix(in srgb,var(--gold) 45%,var(--line));background:var(--gold-deep)}
+
 
   /* per-feature test chips */
   .tests{display:flex;align-items:center;gap:3px;flex:none;min-width:0;overflow:hidden}
@@ -1046,6 +1116,7 @@
   <div class="subbar">
     <span class="live-title off" id="liveTitle">방송이 켜지면 자동으로 연결됩니다</span>
     <span class="status" id="note"><span id="noteText">연결 확인 중…</span></span>
+    <span class="delay" id="delayChip" hidden title="치지직 라이브 지연 추정값 · 라이브 엣지 + 플레이어 버퍼 (1초마다 갱신)">지연 <b id="delayVal">–</b></span>
     <span class="uptime hide" id="uptimeStat"><span id="upTimer">00:00:00</span></span>
   </div>
 </header>
@@ -1090,6 +1161,7 @@
           <button class="lbt tiny" data-lyr="-500" aria-label="0.5초 뒤로">-0.5</button>
           <button class="lbt tiny" data-lyr="+500" aria-label="0.5초 앞으로">+0.5</button>
           <button class="lbt tiny" data-lyr="+2000" aria-label="2초 앞으로">+2초</button>
+          <button class="lbt tiny" data-lyr="delay" id="lyrDelayBtn" title="측정된 방송 지연만큼 자막을 늦춥니다">지연반영</button>
         </div>
       </div>
     </div>
@@ -1134,10 +1206,49 @@
         <button class="tchip" data-test="donation" title="후원 알림 테스트">후원</button>
         <button class="tchip" data-test="subscription" title="구독 알림 테스트">구독</button>
         <button class="tchip" data-test="follow" title="팔로우 알림 테스트">팔로우</button>
+        <button class="tchip" data-test="emoji" title="이모티콘 표시 테스트">이모지</button>
         <button class="tchip" data-test="clap" title="박수 파티클 테스트">박수</button>
       </div>
+      <button class="parrot-toggle" id="parrotBtn" type="button" aria-pressed="true" aria-label="앵무새 애니메이션 켜기/끄기" title="노래하는 앵무새 켜기/끄기">🐦</button>
     </div>
     <div class="scroll" id="chatList" aria-live="polite"></div>
+    <div class="parrot" id="parrot" aria-hidden="true">
+      <span class="pnote n1">♪</span><span class="pnote n2">♫</span><span class="pnote n3">♪</span>
+      <svg viewBox="0 0 68 74" role="img">
+        <rect x="8" y="62" width="50" height="3" rx="1.5" fill="#8b7d63" opacity=".45"/>
+        <g class="pbird">
+          <!-- 꼬리 -->
+          <path d="M45 50 L60 60 L55 64 L43 56 Z" fill="#e7b23c"/>
+          <!-- 발 -->
+          <path d="M29 58 v5 M37 58 v5" stroke="#cf8b34" stroke-width="2.6" stroke-linecap="round"/>
+          <!-- 몸통 -->
+          <ellipse cx="33" cy="46" rx="15.5" ry="14" fill="#ffd451"/>
+          <ellipse cx="35" cy="50" rx="9.5" ry="9" fill="#ffeaa6"/>
+          <!-- 날개 -->
+          <path d="M22 39 q-6 9 2 15 q7 2 7-7 q1-8-9-8Z" fill="#f0b93a"/>
+          <path d="M24 43 q-2 6 2 9" stroke="#dca42f" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+          <!-- 볏 -->
+          <g class="pcrest">
+            <path d="M26 21 q-3-10 1-13 q2 5 5 9 Z" fill="#ffcf3e"/>
+            <path d="M31 19 q0-11 5-13 q-1 6 1 11 Z" fill="#ffc42f"/>
+            <path d="M36 20 q3-8 8-8 q-3 4-4 9 Z" fill="#ffcf3e"/>
+          </g>
+          <!-- 머리 -->
+          <circle cx="32" cy="29" r="12" fill="#ffd95e"/>
+          <!-- 볼 패치 -->
+          <circle cx="39" cy="32.5" r="4.3" fill="#ff8a3d"/>
+          <circle cx="39" cy="32.5" r="4.3" fill="#ff7030" opacity=".25"/>
+          <!-- 눈 -->
+          <ellipse class="peye" cx="31" cy="27.5" rx="3.2" ry="3.5" fill="#2b2118"/>
+          <circle cx="30" cy="26.2" r="1.05" fill="#fff"/>
+          <!-- 부리 -->
+          <path class="pbeak" d="M20.6 30.5 q-4.4 2.2 -5 5.2 q3.2 1.4 5.4-1.2 Z" fill="#f2a53c"/>
+          <path class="pbeak-lower" d="M21.2 35.6 q-3.4 2.2 0 4.2 q2.2.6 2.6-1.8 Z" fill="#d98a2a"/>
+          <!-- 발목 -->
+          <path d="M31 57 h4" stroke="#cf8b34" stroke-width="2.6" stroke-linecap="round"/>
+        </g>
+      </svg>
+    </div>
   </section>
 </main>
 
@@ -1222,13 +1333,16 @@
     queueSig:"", chatSig:"", firstChat:true,
     lastPending:0, clearArmed:0, resvOpen:false, resvArmed:{}, resvSig:"",
     seenAlerts:{}, alertQueue:[], alertOn:false, syncAt:null, ghost:null,
-    fxSeen:{}, fxCool:{}, fxReady:false, lastBurst:0, autoplayRid:0
+    fxSeen:{}, fxCool:{}, fxReady:false, lastBurst:0, autoplayRid:0,
+    delayMs:null, delayAt:0, resvMany:false,
+    parrot: (function(){ try{ return localStorage.getItem("deck.parrot") !== "0"; }catch(e){ return true; } })()
   };
 
   var $ = function(s){ return document.querySelector(s); };
   var chanName=$("#chanName"), onAir=$("#onAir"), onAirText=$("#onAirText"), upTimer=$("#upTimer"),
       uptimeStat=$("#uptimeStat"), viewersEl=$("#viewers"), liveTitleEl=$("#liveTitle"),
       noteEl=$("#note"), noteTextEl=$("#noteText"),
+      delayChip=$("#delayChip"), delayVal=$("#delayVal"),
       autoToggle=$("#autoToggle"), autoLabel=$("#autoLabel"),
       queueScroll=$("#queueScroll"), queueList=$("#queueList"),
       stageSec=$("#stageSec"), stageList=$("#stageList"), stageHint=$("#stageHint"),
@@ -1237,6 +1351,7 @@
       doneWrap=$("#doneWrap"), doneToggle=$("#doneToggle"), doneToggle2=$("#doneToggle2"),
       doneLabel=$("#doneLabel"), doneLabel2=$("#doneLabel2"), doneList=$("#doneList"),
       clearBtn=$("#clearBtn"), chatList=$("#chatList"), chatCnt=$("#chatCnt"),
+      parrot=$("#parrot"), parrotBtn=$("#parrotBtn"),
       testBar=$("#testBar"),
       thanks=$("#thanks"), thanksCard=$("#thanksCard"), thanksBurst=$("#thanksBurst"),
       thanksIco=$("#thanksIco"), thanksKicker=$("#thanksKicker"), thanksWho=$("#thanksWho"),
@@ -1249,7 +1364,7 @@
       lyrBox=$("#lyrBox"), lyrState=$("#lyrState"), lyrToggle=$("#lyrToggle"),
       lyrNow=$("#lyrNow"), lyrNext=$("#lyrNext"), lyrClock=$("#lyrClock"),
       lyrSrc=$("#lyrSrc"), lyrPlay=$("#lyrPlay"), lyrVerse=$("#lyrVerse"), ytLink=$("#ytLink"),
-      lyrJump=$('[data-lyr="inter"]'),
+      lyrJump=$('[data-lyr="inter"]'), lyrDelayBtn=$("#lyrDelayBtn"),
       fxLayer=$("#fxLayer"), toastEl=$("#toast");
 
   // ---------------------------------------------------------------- utils
@@ -1258,6 +1373,38 @@
       .replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
       .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
   }
+
+  // ---------------------------------------------------------------- 치지직 이모티콘
+  // 채팅 본문의 {:emojiId:} 토큰을 이미지로 바꾼다. 텍스트는 먼저 이스케이프하고,
+  // 이미지 주소는 https + 허용 호스트만 통과시켜 XSS를 막는다.
+  var EMOJI_HOSTS = ["pstatic.net","naver.com","naver.net"];
+  var EMOJI_TOKEN = /\{:([A-Za-z0-9_\-]{1,40}):\}/g;
+
+  function emojiUrlOk(url){
+    if(typeof url !== "string" || !url || url.length > 512) return false;
+    if(/[\s"'<>`]/.test(url)) return false;
+    var a = document.createElement("a");
+    a.href = url;
+    if(a.protocol !== "https:") return false;
+    if(a.username || a.password || a.port) return false;
+    var host = String(a.hostname || "").toLowerCase();
+    for(var i=0;i<EMOJI_HOSTS.length;i++){
+      var h = EMOJI_HOSTS[i];
+      if(host === h || host.slice(-(h.length+1)) === "."+h) return true;
+    }
+    return false;
+  }
+
+  function msgHtml(text, emojis){
+    var safe = esc(text);
+    if(!emojis || !safe || safe.indexOf("{:") === -1) return safe;
+    return safe.replace(EMOJI_TOKEN, function(token, id){
+      var url = emojis[id];
+      if(!emojiUrlOk(url)) return token;
+      return '<img class="emo" src="'+esc(url)+'" alt="" title="'+esc(id)+'" loading="lazy" referrerpolicy="no-referrer">';
+    });
+  }
+
   function pad2(n){ return n < 10 ? "0"+n : ""+Math.floor(n); }
   function hhmm(ms){
     if(!ms) return "--:--";
@@ -1324,7 +1471,7 @@
     }
 
     autoToggle.setAttribute("aria-pressed", st.auto && !st.paused ? "true" : "false");
-    autoLabel.textContent = st.paused ? "PAUSED" : (st.auto ? "AUTO 3s" : "MANUAL");
+    autoLabel.textContent = st.paused ? "PAUSED" : (st.auto ? "AUTO 1s" : "MANUAL");
 
     var warn=false, msg="";
     if(st.paused){ msg = "연동 중지"; }
@@ -1335,6 +1482,21 @@
     else { msg = "연결 확인 중…"; }
     noteEl.className = "status" + (warn ? " warn" : "") + (st.paused ? " paused" : "");
     noteTextEl.textContent = msg;
+
+    // 방송 지연 — 1초 폴링마다 갱신되는 추정값(라이브 엣지 + 플레이어 버퍼)
+    var dly = (typeof st.delayMs === "number") ? st.delayMs : null;
+    if(st.isLive && !st.paused){
+      delayChip.hidden = false;
+      delayVal.textContent = dly == null ? "–" : (dly/1000).toFixed(1) + "초";
+      delayChip.classList.toggle("stale", dly == null);
+      delayChip.title = dly == null
+        ? "방송 지연 측정 중… (치지직 라이브 플레이리스트 기준)"
+        : "방송 지연 ≈" + (dly/1000).toFixed(1) + "초 · 라이브 엣지 " +
+          ((st.delayEdgeMs||0)/1000).toFixed(1) + "초 + 플레이어 버퍼 " +
+          ((st.delayHoldMs||0)/1000).toFixed(1) + "초 (1초마다 갱신)";
+    } else {
+      delayChip.hidden = true;
+    }
 
     sheetState.textContent = st.paused ? "연동 중지됨" : "연동 중";
   }
@@ -1596,6 +1758,12 @@
       setDoneOpen(false);
     }
     queueScroll.scrollTop = keep;
+    // 예약 대기열이 2긒 이상이면 목록을 넓게 보여 준다 (채팅은 최소 높이 유지)
+    var many = reservedList().length >= 2;
+    if(many !== st.resvMany){
+      st.resvMany = many;
+      document.body.classList.toggle("resv-many", many);
+    }
     if(st.resvOpen) renderResvList();
   }
 
@@ -1752,7 +1920,7 @@
         '<span class="amount">'+esc(amountText)+'</span>' +
         '<span class="t">'+hhmm(m.ts)+'</span>' +
       '</div>' +
-      (m.message ? '<div class="a-msg">'+esc(m.message)+'</div>' : '') +
+      (m.message ? '<div class="a-msg">'+msgHtml(m.message, m.emojis)+'</div>' : '') +
     '</div>';
   }
 
@@ -1768,7 +1936,7 @@
         (m.kind === "self" ? '<span class="metag">미전송</span>' : '') +
         '<span class="t">'+hhmm(m.ts)+'</span>' +
       '</div>' +
-      '<div class="m">'+esc(m.message)+'</div>' +
+      '<div class="m">'+msgHtml(m.message, m.emojis)+'</div>' +
     '</div>';
   }
 
@@ -2200,6 +2368,18 @@
     lyrJump.classList.toggle("off", !gapAt(lyrPos()));
   }
 
+  // 지연반영 — 화면에 표시된 방송 지연(라이브 엣지 + 플레이어 버퍼)만큼 자막을 늦춘다
+  function applyDelayToLyrics(){
+    if(!lyr.lines.length){ toast("가사가 없어 움직일 수 없어요"); return; }
+    if(typeof st.delayMs !== "number" || st.delayMs == null){
+      toast("방송 지연을 아직 재지 못했어요");
+      return;
+    }
+    var ms = Math.max(0, Math.min(30000, Math.round(st.delayMs / 100) * 100));
+    lyrSeek(lyrPos() - ms);
+    toast("자막을 " + (ms/1000).toFixed(1) + "초 늦췄어요");
+  }
+
   function lyrTogglePlay(){
     if(!lyr.lines.length){ toast("가사가 없어 재생할 수 없어요"); return; }
     if(lyr.playing){
@@ -2354,6 +2534,10 @@
       st.chats.forEach(function(m){ if(m && m.id) st.fxSeen[m.id] = 1; });
     }
     st.syncAt = d.server_ts || Date.now();
+    st.delayMs = (typeof d.stream_delay_ms === "number") ? d.stream_delay_ms : null;
+    st.delayEdgeMs = d.stream_edge_ms || 0;
+    st.delayHoldMs = d.stream_hold_ms || 0;
+    st.delayAt = d.stream_delay_at || 0;
     st.link = true;
 
     queueAlerts(st.chats, firstChat);
@@ -2373,11 +2557,12 @@
 
   // ---------------------------------------------------------------- polling
   var pollTimer = null, polling = false;
+  var POLL_MS = 1000;        // 1초 동기화 — 상태·알림·지연 표시가 1초 안에 따라온다
 
   function schedule(from){
     clearTimeout(pollTimer);
     if(!st.auto || document.hidden) return;
-    var wait = from ? Math.max(1200, 3000 - (Date.now() - from)) : 3000;
+    var wait = from ? Math.max(350, POLL_MS - (Date.now() - from)) : POLL_MS;
     pollTimer = setTimeout(function(){ poll(); }, wait);
   }
 
@@ -2491,7 +2676,22 @@
       .catch(function(){ toast("테스트 알림을 띄우지 못했어요"); });
   }
 
-  var TEST_LABEL = { request:"신청곡 넣기", donation:"후원 알림", subscription:"구독 알림", follow:"팔로우 알림" };
+  // 이모티콘 표시 테스트 — 서버가 {:id:} 토큰과 주소 매핑이 든 채팅을 넣는다
+  function demoEmoji(){
+    return getJSON("api/request/demo_alert", { method:"POST", body:{ kind:"emoji" }, timeout: 6000 })
+      .then(function(d){
+        if(d && d.ok){
+          if(Array.isArray(d.chats)) st.chats = d.chats;
+          renderChat(true);
+          toast("이모티콘 표시 테스트");
+        } else {
+          toast("테스트를 넣지 못했어요");
+        }
+      })
+      .catch(function(){ toast("테스트를 넣지 못했어요"); });
+  }
+
+  var TEST_LABEL = { request:"신청곡 넣기", donation:"후원 알림", subscription:"구독 알림", follow:"팔로우 알림", emoji:"이모티콘" };
 
   function clearDone(el){
     var now = Date.now();
@@ -2659,6 +2859,23 @@
       setTheme(currentTheme() === "light" ? "dark" : "light");
     });
   }
+  if(parrotBtn){
+    parrotBtn.addEventListener("click", function(){
+      st.parrot = !st.parrot;
+      try{ localStorage.setItem("deck.parrot", st.parrot ? "1" : "0"); }catch(e){}
+      paintParrot();
+      toast(st.parrot ? "노래하는 앵무새 켜짐" : "앵무새 숨김");
+    });
+  }
+
+  // ---------------------------------------------------------------- 앵무새 (채팅창 코카티엘)
+  var chatSecEl = document.getElementById("chatSec");
+  function paintParrot(){
+    if(!chatSecEl) return;
+    chatSecEl.classList.toggle("parrot-on", !!st.parrot);
+    chatSecEl.classList.toggle("parrot-off", !st.parrot);
+    if(parrotBtn) parrotBtn.setAttribute("aria-pressed", st.parrot ? "true" : "false");
+  }
 
   // ---------------------------------------------------------------- events
   document.addEventListener("click", function(e){
@@ -2707,6 +2924,10 @@
       demoRequest(null);
       return;
     }
+    if(kind === "emoji"){
+      demoEmoji();
+      return;
+    }
     toast("테스트 · " + TEST_LABEL[kind]);
     demoAlert(kind);
   });
@@ -2753,6 +2974,7 @@
     if(!b) return;
     var k = b.getAttribute("data-lyr");
     if(k === "play"){ lyrTogglePlay(); return; }
+    if(k === "delay"){ applyDelayToLyrics(); return; }
     if(!lyr.lines.length) return;
     if(k === "prev"){ stepLine(-1); return; }
     if(k === "next"){ stepLine(1); return; }
@@ -2790,6 +3012,7 @@
   if(Array.isArray(initial.reject_reasons) && initial.reject_reasons.length){ REASONS = initial.reject_reasons; }
   st.requests = initial.requests || [];
   st.finished = initial.finished || [];
+  paintParrot();
   paintHead();
   renderQueue(true);
   renderChat();

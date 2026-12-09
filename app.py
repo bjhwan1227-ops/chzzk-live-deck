@@ -15,6 +15,7 @@ import json
 import os
 import re
 import sqlite3
+import threading
 import time
 from datetime import datetime, timedelta, timezone
 
@@ -37,7 +38,8 @@ MAX_CHATS = 300          # DB에 남기는 채팅 수
 CHAT_RETURN = 120        # /api/poll이 돌려주는 채팅 수
 CHAT_WINDOW_SEC = 180    # 화면에 보이는 채팅 유지 시간 (3분)
 LIVE_TTL = 2.0           # 초 — 여러 기기가 동시에 폴링할 때 중복 조회 방지
-CHAT_TTL = 2.0           # 초
+CHAT_TTL = 2.0           # 초 — 1초 폴링에서도 치지직 쪽 요청은 2초에 1번까지
+DELAY_TTL = 1.0          # 초 — 방송 지연 측정 주기 (백그라운드 1초 갱신)
 SONG_TTL = 60 * 60 * 24 * 30   # 노래방 번호 캐시 30일
 LYRICS_TTL = 60 * 60 * 24 * 30      # 가사 캐시 30일
 LYRICS_FAIL_TTL = 60 * 30           # 못 찾은 곡은 30분만 기억
@@ -72,6 +74,17 @@ DEMO_ALERTS = {
     "follow": {
         "nickname": "노래하는감자",
         "message": "님이 팔로우했습니다.",
+    },
+}
+
+# 이모티콘 렌더링 확인용 일반 채팅 (치지직 기본 이모티콘 실제 주소)
+DEMO_EMOJI = {
+    "nickname": "앵무새팬",
+    "message": "{:d_91:} 오늘도 화이팅 {:d_66:} {:d_19:}",
+    "emojis": {
+        "d_91": "https://ssl.pstatic.net/static/nng/glive/icon/c_19.png",
+        "d_66": "https://ssl.pstatic.net/static/nng/glive/icon/b_26.gif",
+        "d_19": "https://ssl.pstatic.net/static/nng/glive/icon/txt09.png",
     },
 }
 
@@ -131,6 +144,7 @@ def init_db(conn):
     _add_columns(conn, "chats", {
         "kind": "TEXT NOT NULL DEFAULT 'chat'",
         "meta": "TEXT NOT NULL DEFAULT '{}'",
+        "emojis": "TEXT NOT NULL DEFAULT '{}'",
     })
     _add_columns(conn, "requests", {
         "reject_reason": "TEXT NOT NULL DEFAULT ''",
@@ -203,6 +217,7 @@ def store_messages(conn, chat_id, messages):
         text = (m.get("message") or "").strip()
         kind = m.get("kind") or "chat"
         meta = m.get("meta") or {}
+        emojis = m.get("emojis") or {}
         if kind == "chat" and not text:
             continue
         if kind != "chat" and not text and not meta:
@@ -216,10 +231,11 @@ def store_messages(conn, chat_id, messages):
         # 후원 메시지에 실린 신청곡도 받는다
         parsed = parse_request(text) if kind in ("chat", "donation") else None
         cur = conn.execute(
-            "INSERT OR IGNORE INTO chats(uid, nickname, message, ts, is_request, kind, meta) "
-            "VALUES(?,?,?,?,?,?,?)",
+            "INSERT OR IGNORE INTO chats(uid, nickname, message, ts, is_request, kind, meta, emojis) "
+            "VALUES(?,?,?,?,?,?,?,?)",
             (uid, nickname, text[:200], ts, 1 if parsed else 0, kind,
-             json.dumps(meta, ensure_ascii=False)),
+             json.dumps(meta, ensure_ascii=False),
+             json.dumps(emojis, ensure_ascii=False)),
         )
         if cur.rowcount:
             added += 1
@@ -247,6 +263,10 @@ def chat_json(row):
         meta = json.loads(row["meta"] or "{}")
     except Exception:
         meta = {}
+    try:
+        emojis = json.loads(row["emojis"] or "{}") if "emojis" in row.keys() else {}
+    except Exception:
+        emojis = {}
     return {
         "id": row["uid"],
         "nickname": row["nickname"],
@@ -255,6 +275,7 @@ def chat_json(row):
         "is_request": bool(row["is_request"]),
         "kind": row["kind"] if "kind" in row.keys() else "chat",
         "meta": meta,
+        "emojis": emojis if isinstance(emojis, dict) else {},
     }
 
 
@@ -427,6 +448,7 @@ def fetch_live_state(conn):
                     "liveCategoryValue": detail.get("liveCategoryValue"),
                     "chatActive": detail.get("chatActive"),
                     "openDate": detail.get("openDate"),
+                    "hls": chzzk.hls_playback_path(detail),
                 },
             )
         else:
@@ -443,12 +465,15 @@ def fetch_live_state(conn):
             }
 
     is_live = detail.get("status") == "OPEN"
+    # 캐시본에는 'hls'가 들어 있고, 방금 받은 원본에는 livePlaybackJson이 들어 있다
+    hls_path = detail.get("hls") or chzzk.hls_playback_path(detail)
     state = {
         "is_live": is_live,
         "live_title": detail.get("liveTitle") if is_live else None,
         "viewers": int(detail.get("concurrentUserCount") or 0) if is_live else 0,
         "category": detail.get("liveCategoryValue") if is_live else None,
         "started_at": _parse_open_date(detail.get("openDate")) if is_live else None,
+        "hls": hls_path,
         "chat_status": "offline",
         "chat_error": None,
         "new_chats": 0,
@@ -501,6 +526,56 @@ def fetch_live_state(conn):
 
 # ------------------------------------------------------------------ 라우트
 
+DELAY_FRESH_MS = 5000        # 이보다 오래된 측정값은 화면에 쓰지 않는다
+
+_delay_lock = threading.Lock()
+_delay = {"path": None, "ok": False, "delay_ms": None, "edge_ms": None,
+          "hold_ms": None, "at": 0}
+_delay_thread = None
+
+
+def _delay_worker():
+    """방송 지연을 1초마다 재서 기억해 둔다 (폴링 응답을 기다리게 하지 않는다)."""
+    while True:
+        time.sleep(DELAY_TTL)
+        with _delay_lock:
+            path = _delay["path"]
+        if not path:
+            continue
+        data = chzzk.stream_delay(path, timeout=1.4)
+        if not data:
+            continue          # 실패하면 마지막 값을 두고, 오래되면 화면에서 빠진다
+        with _delay_lock:
+            if _delay["path"] == path:
+                _delay.update(ok=True, delay_ms=data["delay_ms"],
+                              edge_ms=data["edge_lag_ms"], hold_ms=data["hold_ms"],
+                              at=data["at"])
+
+
+def set_delay_path(path):
+    """방송이 켜져 있으면 플레이리스트 주소를 워커에 넘기고, 꺼지면 멈춘다."""
+    global _delay_thread
+    with _delay_lock:
+        if _delay["path"] != path:
+            _delay["path"] = path
+        if not path:
+            _delay.update(ok=False, delay_ms=None, edge_ms=None, hold_ms=None, at=0)
+        need_worker = bool(path) and _delay_thread is None
+    if need_worker:
+        _delay_thread = threading.Thread(target=_delay_worker, name="delay-probe", daemon=True)
+        _delay_thread.start()
+
+
+def delay_snapshot():
+    with _delay_lock:
+        snap = dict(_delay)
+    if not snap.get("ok"):
+        return {"ok": False}
+    if int(time.time() * 1000) - int(snap.get("at") or 0) > DELAY_FRESH_MS:
+        return {"ok": False, "stale": True}
+    return snap
+
+
 @app.get("/api/load")
 def load():
     """결정적 초기 데이터. 매번 달라지는 값(시각·시청자 수·업타임)은 넣지 않는다."""
@@ -533,6 +608,12 @@ def poll():
         need_lookup = sum(
             1 for r in pending if r["karaoke_state"] == "new"
         )
+        delay = {"ok": False}
+        if state["is_live"] and not state.get("paused"):
+            set_delay_path(state.get("hls"))
+            delay = delay_snapshot()
+        else:
+            set_delay_path(None)
     finally:
         conn.close()
 
@@ -560,6 +641,12 @@ def poll():
         accepted_count=accepted_count,
         lookup_pending=need_lookup,
         server_ts=now_ms,
+        # 1초 폴링 + 방송 지연(치지직 LL-HLS) — 화면이 지금 몇 초 뒤처져 있는지
+        poll_ms=1000,
+        stream_delay_ms=delay.get("delay_ms") if delay.get("ok") else None,
+        stream_edge_ms=delay.get("edge_ms") if delay.get("ok") else None,
+        stream_hold_ms=delay.get("hold_ms") if delay.get("ok") else None,
+        stream_delay_at=delay.get("at") if delay.get("ok") else None,
     )
 
 
@@ -800,11 +887,16 @@ def request_demo():
 
 @app.post("/api/request/demo_alert")
 def demo_alert():
-    """3초 감사 이펙트를 지금 확인할 수 있게 후원/구독/팔로우 알림 1건을 넣는다."""
+    """3초 감사 이펙트를 지금 확인할 수 있게 후원/구독/팔로우 알림 1건을 넣는다.
+
+    kind='emoji'면 이모티콘 토큰({:id:})이 든 일반 채팅 1건을 넣어 화면 표시를 확인한다.
+    """
     body = request.get_json(silent=True) or {}
     kind = str(body.get("kind") or "donation")
+    if kind == "emoji":
+        return _demo_emoji()
     if kind not in DEMO_ALERTS:
-        return jsonify(ok=False, error="kind는 donation/subscription/follow 중 하나"), 400
+        return jsonify(ok=False, error="kind는 donation/subscription/follow/emoji 중 하나"), 400
     sample = DEMO_ALERTS[kind]
     now = int(time.time() * 1000)
     meta = {}
@@ -832,6 +924,27 @@ def demo_alert():
     finally:
         conn.close()
     return jsonify(ok=True, alert=chat_json(row) if row else None, chats=chats)
+
+
+def _demo_emoji():
+    """이모티콘 토큰이 든 채팅 1건 — 화면 치환(/XSS 검증)을 바로 확인한다."""
+    now = int(time.time() * 1000)
+    conn = db()
+    try:
+        init_db(conn)
+        uid = "demo-emoji-%d" % now
+        conn.execute(
+            "INSERT OR IGNORE INTO chats(uid, nickname, message, ts, is_request, kind, meta, emojis) "
+            "VALUES(?,?,?,?,0,'chat','{}',?)",
+            (uid, DEMO_EMOJI["nickname"], DEMO_EMOJI["message"], now,
+             json.dumps(DEMO_EMOJI["emojis"], ensure_ascii=False)),
+        )
+        conn.commit()
+        row = conn.execute("SELECT * FROM chats WHERE uid = ?", (uid,)).fetchone()
+        chats = read_chats(conn)
+    finally:
+        conn.close()
+    return jsonify(ok=True, chat=chat_json(row) if row else None, chats=chats)
 
 
 @app.post("/api/chat/send")

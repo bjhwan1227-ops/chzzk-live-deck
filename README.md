@@ -123,14 +123,21 @@ APK에는 기본 주소(`https://chzzk-live-deck.onrender.com`)가 심겨 있어
 | GET | `/` | 리모컨 화면(`index.html`) |
 | GET | `/healthz` | 상태 확인 |
 | GET | `/api/load` | 초기 데이터(신청곡·거절 사유 등) |
-| GET | `/api/poll` | 라이브 상태·채팅·신청곡 갱신(2초 주기 폴링) |
+| GET | `/api/poll` | 라이브 상태·채팅·신청곡 갱신(1초 주기 폴링, `poll_ms`). `stream_delay_ms`에 방송 지연(라이브 엣지 + 플레이어 버퍼) 추정값 |
 | POST | `/api/request/status` | 신청곡 수락/거절/완료 |
 | POST | `/api/request/cancel` | 예약 대기열에서 빼기 |
 | POST | `/api/request/lookup` | TJ/금영 번호 조회 |
 | POST | `/api/request/lyrics` · GET `/api/lyrics` | 가사 조회 |
-| POST | `/api/request/demo` · `/api/request/demo_alert` | 방송 꺼졌을 때 흐름 확인용 샘플 |
+| POST | `/api/request/demo` · `/api/request/demo_alert` | 방송 꺼졌을 때 흐름 확인용 샘플 (`demo_alert` kind: donation/subscription/follow/emoji) |
 | POST | `/api/chat/send` | 채팅 전송(치지직 인증 연동 전에는 화면 표시만) |
 | POST | `/api/session/end` · `/api/clear` | 세션 마무리·정리 |
+
+### 화면 기능 메모 (2026-12-09)
+
+- **예약 목록 확장**: 예약 대기열이 2곡 이상이면 목록 영역을 `52dvh`까지 넓히고 채팅은 최소 104px를 유지한다(`body.resv-many`).
+- **방송 지연 표시**: `/api/poll`의 `stream_delay_ms`(라이브 엣지 `stream_edge_ms` + 플레이어 버퍼 `stream_hold_ms`)를 헤더에 `지연 ≈N.N초`로 보여 준다. 서버가 1초마다 LL-HLS 플레이리스트를 한 번 읽어 갱신하고 화면은 1초 폴링으로 따라간다. 가사창의 `지연반영` 버튼을 누르면 그만큼 자막을 늦춘다.
+- **치지직 이모티콘**: 채팅 패킷 `extras.emojis`(`{emojiId: URL}`)를 저장해 `{:emojiId:}` 토큰을 이미지로 바꾼다. 주소는 https + `pstatic.net`/`naver.com`/`naver.net`만 허용하고 텍스트는 이스케이프한다.
+- **앵무새 애니메이션**: 채팅창 오른쪽 아래에 코카티엘 SVG를 반투명·작게 띄운다. 채팅 헤더의 🐦 버튼으로 끄고 켜며 선택은 저장된다.
 
 ## 5. 로컬에서 APK 직접 빌드
 
