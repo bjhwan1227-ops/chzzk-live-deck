@@ -807,167 +807,341 @@
   /* 채팅 본문 래퍼: 코노 방 배경(z 0) 위에 말풍선(z 1), 그 뒤로 앵무새(z 0)가 노래한다 */
   .chat-body{position:relative;flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
 
-  /* ===== 코노 방 ===== */
-  .kono{
-    position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;
+
+  /* ===== 코노(코인노래방) 방 안쪽 ===== */
+  .kono{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;
+    container-type:size;background:#08060d}
+
+  /* --- 룸 셸 --- */
+  .k-shell{position:absolute;inset:0;width:100%;height:100%;display:block}
+  .k-ceil{fill:url(#kCeil)}
+  .k-wall{fill:url(#kWall)}
+  .k-side{fill:url(#kSideL)}
+  .k-side.r{fill:url(#kSideR)}
+  .k-floor{fill:url(#kFloor)}
+  .k-louv{fill:#ffffff;fill-opacity:.03}
+  .k-louv2{fill:#000000;fill-opacity:.16}
+  .k-pad{fill:url(#kPanelG)}
+  .k-pad-hl{fill:none;stroke:#ffffff;stroke-opacity:.1;stroke-width:1.6}
+  .k-base{fill:#000000;fill-opacity:.22}
+  .k-wains{fill:url(#kWains)}
+  .k-ceilpanel{fill:#ffffff;fill-opacity:.045}
+
+  /* --- 네온 --- */
+  .k-neon{fill:none;stroke-linejoin:round;stroke-linecap:round}
+  .k-neon.a{stroke:#ff69b8;stroke-width:1.5;stroke-opacity:.8;filter:drop-shadow(0 0 3px rgba(255,80,170,.62))}
+  .k-neon.a.dim{stroke-opacity:.26;stroke-width:1.2}
+  .k-neon.b{stroke:#6f7bff;stroke-width:2.2;filter:drop-shadow(0 0 3px rgba(111,123,255,.85))}
+  .k-neon.c{stroke:#2ec8f0;stroke-width:1.3;stroke-opacity:.42;filter:drop-shadow(0 0 3px rgba(46,200,240,.45))}
+  .k-neon.glow{stroke-width:8;opacity:.16;filter:blur(6px)}
+  .k-neon.glow.b{stroke-width:7;opacity:.18}
+  .k-neon.glow.c{stroke-width:7;opacity:.12}
+
+  /* --- 천장 무드 --- */
+  .k-lights{position:absolute;inset:0;z-index:1;
     background:
-      radial-gradient(130% 72% at 50% -10%, rgba(122,74,196,.46), transparent 60%),
-      radial-gradient(85% 52% at 6% 40%, rgba(255,86,168,.18), transparent 72%),
-      radial-gradient(85% 52% at 94% 36%, rgba(56,196,255,.16), transparent 72%),
-      linear-gradient(180deg,#1c1128 0%,#150e21 44%,#0a0710 100%);
-  }
-  /* 방 벽 패널 이음새 */
-  .kono::before{
-    content:"";position:absolute;inset:0;opacity:.55;
+      radial-gradient(17% 9% at 50% 1%,rgba(255,190,235,.14),transparent 78%),
+      radial-gradient(20% 12% at 12% 0%,rgba(130,170,255,.08),transparent 80%),
+      radial-gradient(20% 12% at 88% 0%,rgba(170,140,255,.08),transparent 80%),
+      radial-gradient(54% 26% at 50% 100%,rgba(255,180,120,.10),transparent 76%)}
+  .k-ball{position:absolute;left:50%;top:2.2%;width:3.7cqw;min-width:12px;max-width:26px;aspect-ratio:1;
+    transform:translateX(-50%);border-radius:50%;z-index:3;
+    background:radial-gradient(circle at 34% 27%,#ffffff 0 10%,#e8edff 20%,#a9b4d8 46%,#5a6486 74%,#252a3e 100%);
+    box-shadow:0 0 .9cqw rgba(190,210,255,.4),0 0 2cqw rgba(150,120,255,.2),inset -2px -3px 5px rgba(0,0,0,.5)}
+  .k-ball::before{content:"";position:absolute;left:50%;top:-1.4cqw;width:1px;height:1.4cqw;
+    background:linear-gradient(180deg,transparent,rgba(255,255,255,.4))}
+  .k-ball-g{position:absolute;inset:0;border-radius:50%;overflow:hidden;opacity:.5;
     background:
-      repeating-linear-gradient(90deg, rgba(255,255,255,.055) 0 1px, transparent 1px 54px),
-      repeating-linear-gradient(0deg, rgba(255,255,255,.045) 0 1px, transparent 1px 46px);
-    -webkit-mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.8) 58%,transparent 94%);
-    mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.8) 58%,transparent 94%);
-  }
-  /* 벽 LED 라인 */
-  .k-led{
-    position:absolute;border-radius:2px;
-    background:linear-gradient(90deg,#ff4f9a,#ffcf5a,#59e0ff,#a06bff,#ff4f9a);
-    background-size:210% 100%;
-    box-shadow:0 0 8px rgba(255,110,190,.42),0 0 18px rgba(120,120,255,.26);
-    animation:kLed 13s linear infinite;
-  }
-  .k-led.t{left:2px;right:2px;top:1px;height:2px;opacity:.6}
-  /* 벽 모서리 세로 LED — 글자와 겹치지 않는 가장자리 */
-  .k-led.v{
-    top:0;bottom:15%;width:2px;opacity:.42;
-    background:linear-gradient(180deg,#ff4f9a,#59e0ff,#a06bff,#ff4f9a);
-    background-size:100% 210%;
-    animation:kLedV 15s linear infinite;
-  }
-  .k-led.v.l{left:0}
-  .k-led.v.r{right:0;animation-direction:reverse}
-  @keyframes kLed{from{background-position:0 0}to{background-position:210% 0}}
-  @keyframes kLedV{from{background-position:0 0}to{background-position:0 210%}}
+      repeating-linear-gradient(90deg,rgba(255,255,255,.5) 0 1px,transparent 1px 3px),
+      repeating-linear-gradient(0deg,rgba(255,255,255,.36) 0 1px,transparent 1px 3px)}
+  .k-dots{position:absolute;left:50%;top:9%;width:70cqw;aspect-ratio:1;transform:translateX(-50%);
+    animation:kDots 46s linear infinite;opacity:.34;z-index:1}
+  .k-dots i{position:absolute;width:1.4%;aspect-ratio:1;border-radius:50%;background:var(--c,#fff);
+    box-shadow:0 0 6px var(--c,#fff),0 0 12px var(--c,#fff)}
+  @keyframes kDots{from{transform:translateX(-50%) rotate(0)}to{transform:translateX(-50%) rotate(360deg)}}
 
-  /* 천장 미러볼 + 반사 빛망울 */
-  .k-mir{
-    position:absolute;top:3.2%;left:50%;width:26px;height:26px;margin-left:-13px;border-radius:50%;
-    background:radial-gradient(circle at 33% 27%,#fff 0 11%,#dfe4f4 27%,#98a1bd 54%,#4a4f66 80%,#282a3a 100%);
-    box-shadow:0 0 14px rgba(190,206,255,.45),inset -2px -3px 6px rgba(0,0,0,.45);
-    opacity:.62;
-  }
-  .k-mir::before{content:"";position:absolute;left:50%;top:-30px;width:1px;height:30px;
-    background:linear-gradient(180deg,transparent,rgba(255,255,255,.32))}
-  .k-sp{position:absolute;left:50%;top:50%;width:230px;height:230px;margin:-115px 0 0 -115px;opacity:.75;
-    animation:kSpin 34s linear infinite}
-  .k-sp i{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff;
-    box-shadow:0 0 5px rgba(210,225,255,.9)}
-  @keyframes kSpin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
-
-  /* 스포트라이트 빔 (천장에서 내려와 좌우로 스윙) */
-  .k-beam{
-    position:absolute;top:-4%;left:21%;width:58%;height:112%;transform-origin:50% 0;
-    background:linear-gradient(180deg,rgba(255,120,205,.26),rgba(255,120,205,.05) 52%,transparent 78%);
-    clip-path:polygon(47% 0,53% 0,90% 100%,10% 100%);
-    -webkit-mask-image:linear-gradient(90deg,transparent 4%,#000 42%,#000 58%,transparent 96%);
-    mask-image:linear-gradient(90deg,transparent 4%,#000 42%,#000 58%,transparent 96%);
-    mix-blend-mode:screen;opacity:.85;
-    animation:kSweep 17s ease-in-out infinite alternate;
-    will-change:transform;
-  }
-  .k-beam.b2{left:-9%;width:62%;animation-duration:23s;animation-delay:-6s;
-    background:linear-gradient(180deg,rgba(96,196,255,.24),rgba(96,196,255,.05) 54%,transparent 80%)}
-  .k-beam.b3{left:52%;width:56%;animation-duration:20s;animation-delay:-11s;
-    background:linear-gradient(180deg,rgba(176,140,255,.22),rgba(176,140,255,.04) 56%,transparent 82%)}
-  @keyframes kSweep{from{transform:rotate(-9deg)}to{transform:rotate(9deg)}}
-
-  /* 떠오르는 빛망울 */
-  .k-boke{position:absolute;inset:0}
-  .k-boke i{
-    position:absolute;bottom:10%;left:var(--x,20%);width:var(--s,6px);height:var(--s,6px);border-radius:50%;
-    background:radial-gradient(circle,rgba(255,235,250,.95),rgba(255,150,220,.35) 55%,transparent 74%);
-    animation:kBoke var(--d,18s) linear infinite;animation-delay:var(--dl,0s);opacity:.5;
-  }
-  @keyframes kBoke{
-    0%{transform:translate3d(0,0,0) scale(.7);opacity:0}
-    14%{opacity:.6}
-    72%{opacity:.45}
-    100%{transform:translate3d(var(--dx,12px),var(--dy,-40vh),0) scale(1.1);opacity:0}
-  }
-
-  /* 바닥 노래방 이퀄라이저 */
-  .k-eq{position:absolute;left:0;right:0;bottom:0;height:min(22px,17%);display:flex;align-items:flex-end;
-    gap:2px;padding:0 3px;opacity:.36}
-  .k-eq i{
-    flex:1 1 0;height:100%;border-radius:1px 1px 0 0;transform-origin:50% 100%;
-    background:linear-gradient(180deg,hsl(calc(196 + var(--i,0)*15) 95% 70%),hsl(calc(196 + var(--i,0)*15) 88% 46%));
-    animation:kEq var(--d,1.2s) ease-in-out infinite alternate;
-    transform:scaleY(var(--h,.5));
-  }
-  @keyframes kEq{from{transform:scaleY(calc(var(--h,.5) * .16))}to{transform:scaleY(var(--h,.5))}}
-
-  /* 아래쪽 무대 조명 — 앵무새가 서 있는 자리를 살짝 밝힌다 */
-  .k-stage{position:absolute;left:50%;bottom:-6%;width:78%;height:52%;margin-left:-39%;
-    background:radial-gradient(50% 60% at 50% 100%,rgba(255,186,120,.16),rgba(255,120,190,.08) 55%,transparent 76%);
-    mix-blend-mode:screen}
-  /* 천장 그림자 — 방의 위쪽 경계를 만들어 준다 */
-  .k-ceil{position:absolute;left:0;right:0;top:0;height:14%;
-    background:linear-gradient(180deg,rgba(0,0,0,.42),rgba(0,0,0,.12) 62%,transparent)}
-  /* 바닥 반사 + 비네트 */
-  .k-floor{position:absolute;left:0;right:0;bottom:0;height:15%;
-    background:linear-gradient(180deg,transparent,rgba(0,0,0,.5))}
-  .k-vig{position:absolute;inset:0;
-    background:radial-gradient(125% 90% at 50% 40%,transparent 48%,rgba(4,3,8,.6) 100%)}
-
-  /* 라이트(낮) 테마: 환하게 켜 둔 코노 방 */
-  html[data-theme="light"] .kono{
+  /* --- 방음 출입문 --- */
+  .k-door{position:absolute;left:1%;top:25%;width:14.6%;height:53%;
+    transform:skewY(7deg);border-radius:.3cqw;z-index:2;
+    background:linear-gradient(102deg,#221a2d 0%,#171122 48%,#0d0a15 100%);
+    border:.18cqw solid #4a3d58;
+    box-shadow:inset 0 0 2cqw rgba(0,0,0,.65),0 .3cqw 1.2cqw rgba(0,0,0,.5)}
+  .k-door-frame{position:absolute;left:6%;right:6%;top:4%;bottom:4%;border-radius:.2cqw;
+    border:.1cqw solid rgba(255,255,255,.12);box-shadow:inset 0 0 1.2cqw rgba(0,0,0,.6)}
+  .k-door-glass{position:absolute;left:19%;right:19%;top:8%;height:26%;border-radius:.2cqw;
     background:
-      radial-gradient(120% 62% at 50% -8%, rgba(146,120,226,.34), transparent 58%),
-      radial-gradient(80% 48% at 4% 42%, rgba(255,110,180,.3), transparent 70%),
-      radial-gradient(80% 48% at 96% 38%, rgba(70,196,255,.28), transparent 70%),
-      linear-gradient(180deg,#e6dff6 0%,#f4f0fd 42%,#e4ddf2 100%);
-  }
-  html[data-theme="light"] .kono::before{
+      linear-gradient(180deg,rgba(255,232,188,.55) 0%,rgba(255,240,206,.95) 34% 62%,rgba(214,168,120,.7) 100%);
+    box-shadow:0 0 1.1cqw rgba(255,214,150,.55),inset 0 0 .5cqw rgba(255,255,255,.4);
+    border:.14cqw solid #6c5a78}
+  .k-door-glass::after{content:"";position:absolute;inset:0;border-radius:inherit;
+    background:linear-gradient(118deg,transparent 44%,rgba(255,255,255,.55) 50%,transparent 57%)}
+  .k-door-no{position:absolute;left:50%;top:38%;transform:translateX(-50%);
+    font-family:var(--sans);font-weight:800;font-size:clamp(3.6px,1.2cqw,7px);letter-spacing:-.02em;
+    color:rgba(232,236,248,.62);white-space:nowrap}
+  .k-door-plate{position:absolute;left:50%;top:53%;transform:translateX(-50%);
+    font-family:var(--sans);font-size:clamp(3.8px,1.3cqw,8px);font-weight:800;letter-spacing:-.02em;
+    color:#ffdcdc;background:linear-gradient(180deg,#d33a52,#9c2136);border-radius:.18cqw;
+    padding:.12em .45em;white-space:nowrap;box-shadow:0 0 .6cqw rgba(255,70,100,.55)}
+  .k-door-handle{position:absolute;left:14%;top:66%;width:.4cqw;min-width:2px;height:14%;
+    border-radius:99px;background:linear-gradient(180deg,#dfe5f2,#8b93a8);
+    box-shadow:0 0 .4cqw rgba(255,255,255,.3)}
+  /* 창으로 새는 복도 불빛 */
+  .k-doorglow{position:absolute;left:1%;top:38%;width:26%;height:30%;z-index:1;
+    background:radial-gradient(60% 60% at 12% 40%,rgba(255,206,150,.28),transparent 72%);
+    filter:blur(2px)}
+
+  /* --- 스피커 --- */
+  .k-spk{position:absolute;top:21%;width:4.8%;aspect-ratio:1/2.1;border-radius:10%/6%;z-index:2;
+    background:linear-gradient(180deg,#2e2639,#161020 70%,#0b0812);
+    border:.09cqw solid rgba(255,255,255,.08);
+    box-shadow:0 .2cqw .7cqw rgba(0,0,0,.55),inset 0 0 .5cqw rgba(255,255,255,.05)}
+  .k-spk.l{left:20.9%}
+  .k-spk.r{right:20.9%}
+  .k-spk i{position:absolute;left:50%;width:56%;aspect-ratio:1;transform:translateX(-50%);border-radius:50%;
+    background:radial-gradient(circle at 42% 36%,#453c55,#221c30 58%,#08060f 100%);
+    box-shadow:inset 0 0 .3cqw rgba(255,255,255,.08),0 .1cqw .3cqw rgba(0,0,0,.6)}
+  .k-spk i:nth-child(1){top:11%}
+  .k-spk i:nth-child(2){bottom:11%;width:40%}
+  .k-spk b{position:absolute;left:50%;top:2.5%;width:18%;height:1px;transform:translateX(-50%);
+    background:rgba(255,90,140,.9);box-shadow:0 0 4px rgba(255,90,140,.9)}
+
+  /* --- 벽 네온 사인 --- */
+  .k-sign{position:absolute;left:82.5%;top:15.5%;width:14%;z-index:2;transform:skewY(-6deg);
+    display:flex;align-items:center;justify-content:center}
+  .k-sign span{font-family:var(--disp);font-size:clamp(6px,2.5cqw,15px);letter-spacing:.06em;
+    color:#ffd9f2;text-shadow:0 0 .35em rgba(255,90,190,.95),0 0 .8em rgba(255,60,170,.7);
+    background:rgba(40,10,40,.35);border:.14cqw solid rgba(255,120,210,.55);
+    border-radius:.35cqw;padding:.05em .4em .1em;
+    box-shadow:0 0 .8cqw rgba(255,90,190,.5),inset 0 0 .5cqw rgba(255,120,210,.35)}
+
+  /* --- TV --- */
+  .k-tvglow{position:absolute;left:20%;top:11%;width:60%;height:44%;z-index:1;
+    background:radial-gradient(58% 58% at 50% 46%,rgba(120,110,255,.20),rgba(96,150,255,.09) 62%,transparent 78%);
+    filter:blur(3px)}
+  .k-tv{position:absolute;left:25%;top:12.5%;width:50%;aspect-ratio:16/9;z-index:2;
+    border-radius:.45cqw;padding:.42cqw;
+    background:linear-gradient(180deg,#1b1626,#050409);
+    box-shadow:0 .5cqw 1.3cqw rgba(0,0,0,.7),0 0 0 .1cqw rgba(255,255,255,.09),
+      0 0 3.4cqw rgba(110,120,255,.3)}
+  .k-scr{position:absolute;inset:.42cqw;border-radius:.22cqw;overflow:hidden;
+    background:linear-gradient(160deg,#ffb0dc 0%,#b978e6 24%,#5a6bea 56%,#16265a 100%)}
+  .k-vid{position:absolute;inset:-16%;
     background:
-      repeating-linear-gradient(90deg, rgba(76,52,120,.09) 0 1px, transparent 1px 54px),
-      repeating-linear-gradient(0deg, rgba(76,52,120,.075) 0 1px, transparent 1px 46px);
-    opacity:.8;
-  }
-  html[data-theme="light"] .k-led{opacity:.9;box-shadow:0 0 7px rgba(255,110,190,.35),0 0 16px rgba(130,120,255,.2)}
-  html[data-theme="light"] .k-led.v{opacity:.55}
-  html[data-theme="light"] .k-beam{opacity:.8;mix-blend-mode:normal;
-    background:linear-gradient(180deg,rgba(255,132,196,.42),rgba(255,132,196,.1) 52%,transparent 78%)}
-  html[data-theme="light"] .k-beam.b2{background:linear-gradient(180deg,rgba(110,200,255,.4),rgba(110,200,255,.1) 54%,transparent 80%)}
-  html[data-theme="light"] .k-beam.b3{background:linear-gradient(180deg,rgba(178,146,255,.34),rgba(178,146,255,.08) 56%,transparent 82%)}
-  html[data-theme="light"] .k-mir{opacity:.9;box-shadow:0 0 12px rgba(150,158,200,.5),inset -2px -3px 6px rgba(0,0,0,.22)}
-  html[data-theme="light"] .k-stage{background:radial-gradient(50% 60% at 50% 100%,rgba(255,196,140,.3),rgba(255,150,200,.14) 55%,transparent 76%);mix-blend-mode:normal}
-  html[data-theme="light"] .k-eq{opacity:.68}
-  html[data-theme="light"] .k-floor{background:linear-gradient(180deg,transparent,rgba(122,106,166,.34))}
-  html[data-theme="light"] .k-ceil{background:linear-gradient(180deg,rgba(96,78,140,.22),rgba(96,78,140,.06) 60%,transparent)}
-  html[data-theme="light"] .k-vig{background:radial-gradient(130% 95% at 50% 40%,transparent 55%,rgba(120,105,160,.2) 100%)}
+      radial-gradient(34% 42% at 22% 26%,rgba(255,150,90,.85),transparent 62%),
+      radial-gradient(30% 38% at 68% 18%,rgba(255,120,190,.7),transparent 64%),
+      radial-gradient(44% 46% at 48% 76%,rgba(90,190,255,.55),transparent 68%),
+      radial-gradient(60% 70% at 50% 55%,rgba(140,90,230,.45),transparent 74%);
+    filter:blur(1px);animation:kVid 16s ease-in-out infinite alternate}
+  @keyframes kVid{from{transform:translate3d(-3%,-2%,0) scale(1.02)}to{transform:translate3d(3%,2%,0) scale(1.14)}}
+  .k-scr::after{content:"";position:absolute;inset:0;
+    background:linear-gradient(180deg,rgba(8,6,22,.18) 0%,rgba(8,6,22,.05) 42%,rgba(8,6,22,.62) 100%)}
+  .k-sctop{position:absolute;left:3%;top:5%;right:3%;display:flex;align-items:center;gap:.4em;z-index:2;
+    font-family:var(--sans);font-size:clamp(3.4px,1.15cqw,7px);font-weight:700;color:#eef1ff;opacity:.92}
+  .k-sctop b{font-family:var(--mono);font-weight:800;background:rgba(255,255,255,.22);
+    border-radius:.2em;padding:.05em .3em;font-size:.95em}
+  .k-sctop span{flex:1 1 auto;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .k-sctop em{font-style:normal;font-family:var(--mono);font-size:.9em;opacity:.8}
+  .k-ly{position:absolute;left:2.5%;right:2.5%;text-align:center;z-index:2;
+    font-family:var(--sans);font-weight:800;letter-spacing:-.03em;white-space:nowrap;
+    text-shadow:0 .1em .28em rgba(0,0,0,.9),0 0 .35em rgba(0,0,0,.75)}
+  .k-ly1{bottom:28%;font-size:clamp(6px,2.75cqw,16px);color:#ffffff}
+  .k-ly1 .hl{color:#5cffb0;text-shadow:0 0 .4em rgba(80,255,180,.85),0 .1em .28em rgba(0,0,0,.9)}
+  .k-ly2{bottom:9%;font-size:clamp(5px,2.25cqw,13px);color:rgba(178,255,220,.9)}
+
+  /* --- 반주기 --- */
+  .k-amp{position:absolute;left:34%;top:44.5%;width:32%;height:6%;z-index:2;
+    display:flex;align-items:center;gap:3.5%;padding:0 2.5%;border-radius:.35cqw;
+    background:linear-gradient(180deg,#241d2f,#120e1c 64%,#090711);
+    border:.07cqw solid rgba(255,255,255,.08);
+    box-shadow:0 .3cqw .9cqw rgba(0,0,0,.6),inset 0 .1cqw 0 rgba(255,255,255,.07)}
+  .k-amp-knob{width:1.4cqw;min-width:4px;aspect-ratio:1;border-radius:50%;flex:none;
+    background:radial-gradient(circle at 35% 30%,#d5dbe9,#6d7488 60%,#2b3040)}
+  .k-amp-disp{flex:1 1 auto;text-align:center;font-family:var(--mono);font-weight:700;
+    font-size:clamp(3.6px,1.4cqw,8px);letter-spacing:.05em;color:#ff9a6b;
+    text-shadow:0 0 .5em rgba(255,120,70,.85);background:rgba(0,0,0,.6);border-radius:.2cqw;
+    padding:.04em .2em;overflow:hidden;white-space:nowrap}
+  .k-amp-name{flex:none;font-family:var(--cond);font-weight:700;letter-spacing:.05em;
+    font-size:clamp(3px,1.05cqw,6px);color:rgba(220,226,245,.45)}
+  .k-amp-btn{width:.95cqw;min-width:3px;aspect-ratio:1;border-radius:.14cqw;flex:none;
+    background:linear-gradient(180deg,#59e0a8,#1e8f68);box-shadow:0 0 .4cqw rgba(80,230,170,.7)}
+
+  /* --- 동전 투입기 --- */
+  .k-coin{position:absolute;left:79.8%;top:34.5%;width:17.2%;height:27.5%;z-index:2;
+    transform:skewY(-6deg);border-radius:.4cqw;
+    display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+    gap:.3em;padding:4.5% 5% 5%;
+    background:linear-gradient(158deg,#4d4059,#2a2138 52%,#120d1c);
+    border:.1cqw solid rgba(255,255,255,.11);
+    box-shadow:inset 0 .12cqw 0 rgba(255,255,255,.1),
+      0 .45cqw 1.2cqw rgba(0,0,0,.6),0 0 2.4cqw rgba(255,60,150,.16)}
+  .k-coin::after{content:"";position:absolute;left:9%;right:9%;top:41%;height:1px;
+    background:rgba(255,255,255,.12);box-shadow:0 1px 0 rgba(0,0,0,.7)}
+  .k-coin-cap{font-family:var(--sans);font-size:clamp(3.8px,1.3cqw,8px);font-weight:800;
+    letter-spacing:-.02em;color:rgba(255,255,255,.55);white-space:nowrap}
+  .k-coin-slot{width:62%;height:1.4cqw;min-height:3px;border-radius:.15cqw;margin-top:.05em;
+    background:linear-gradient(180deg,#04030a,#151022);
+    box-shadow:inset 0 .08cqw .2cqw rgba(0,0,0,.95),0 0 .5cqw rgba(90,255,180,.5);
+    border:.06cqw solid rgba(120,255,200,.28)}
+  .k-coin-price{font-family:var(--sans);font-size:clamp(4.6px,1.95cqw,11px);font-weight:900;
+    letter-spacing:-.03em;color:#1a1206;background:linear-gradient(180deg,#ffdc85,#f0b337);
+    border-radius:.2cqw;padding:.05em .35em;white-space:nowrap;
+    box-shadow:0 .1cqw .3cqw rgba(0,0,0,.55),inset 0 .08em 0 rgba(255,255,255,.75)}
+  .k-7seg{display:flex;gap:.4em;margin-top:.15em}
+  .k-7seg .dg{position:relative;display:block;width:2.35cqw;min-width:8px;height:4.1cqw;min-height:16px;
+    color:#ff3535}
+  .k-7seg .dg.grn{color:#46ff74}
+  .dg .s{position:absolute;background:currentColor;border-radius:.06em;
+    filter:drop-shadow(0 0 .3em currentColor);opacity:.95}
+  .dg .s.a,.dg .s.d,.dg .s.g{left:0;width:100%;height:15%}
+  .dg .s.a{top:0}.dg .s.g{top:43.5%}.dg .s.d{top:87%}
+  .dg .s.b,.dg .s.c,.dg .s.e,.dg .s.f{width:15%;height:37%}
+  .dg .s.b{right:0;top:2.5%}.dg .s.c{right:0;bottom:2.5%}
+  .dg .s.f{left:0;top:2.5%}.dg .s.e{left:0;bottom:2.5%}
+  .k-coin-lbl{font-family:var(--sans);font-size:clamp(2.8px,.95cqw,5.5px);font-weight:700;
+    letter-spacing:.14em;color:rgba(255,255,255,.42);margin-top:.1em}
+
+  /* --- 소파 --- */
+  .k-sofa{position:absolute;left:18.5%;width:63%;bottom:25.4%;height:11.5%;z-index:1;
+    filter:drop-shadow(0 .5cqw .7cqw rgba(0,0,0,.55))}
+  .k-sofa::before{content:"";position:absolute;left:-1%;right:-1%;top:4%;bottom:-14%;border-radius:1.2cqw;
+    background:linear-gradient(180deg,#8a3048 0%,#5e1e31 62%,#33101d 100%);
+    box-shadow:0 .5cqw 1.2cqw rgba(0,0,0,.55),inset 0 .2cqw .5cqw rgba(255,255,255,.07)}
+  .k-sofa::after{content:"";position:absolute;left:1%;right:1%;top:58%;height:38%;border-radius:.4cqw;
+    background:linear-gradient(180deg,#a03c52 0%,#6d2335 40%,#3a1120 100%);
+    box-shadow:inset 0 .18cqw .35cqw rgba(255,255,255,.14),0 .3cqw .7cqw rgba(0,0,0,.55)}
+  .k-cush{position:absolute;top:10%;height:52%;border-radius:.6cqw;
+    background:linear-gradient(180deg,#9c3b51,#6f2437 70%,#4a1626);
+    box-shadow:inset 0 .16cqw .34cqw rgba(255,255,255,.13),inset 0 -.2cqw .3cqw rgba(0,0,0,.35),
+      0 .12cqw .26cqw rgba(0,0,0,.55)}
+  .k-cush.c1{left:3%;width:30%}
+  .k-cush.c2{left:35%;width:30%}
+  .k-cush.c3{left:67%;width:30%}
+  .k-arm{position:absolute;top:2%;width:4.5%;height:62%;border-radius:.5cqw;z-index:2;
+    background:linear-gradient(180deg,#8d3348,#50192a);box-shadow:inset 0 .1cqw .3cqw rgba(255,255,255,.1)}
+  .k-arm.l{left:-2%}.k-arm.r{right:-2%}
+
+  /* --- 러그 --- */
+  .k-rug{position:absolute;left:24%;width:52%;bottom:9%;height:15%;z-index:0;
+    clip-path:polygon(9% 0,91% 0,100% 100%,0 100%);
+    background:
+      repeating-linear-gradient(90deg,rgba(255,140,190,.07) 0 6%,transparent 6% 12%),
+      linear-gradient(180deg,rgba(120,40,90,.5),rgba(60,20,55,.55));
+    opacity:.55}
+
+  /* --- 테이블 --- */
+  .k-table{position:absolute;left:22.5%;width:12.5%;bottom:21%;height:5.4%;z-index:1;
+    border-radius:45%/58%;
+    background:radial-gradient(62% 78% at 50% 10%,#3a2d42,#181020 72%,#0b0812);
+    box-shadow:0 .35cqw .8cqw rgba(0,0,0,.6),inset 0 .1cqw .2cqw rgba(255,255,255,.12)}
+  .k-tam{position:absolute;left:10%;top:-46%;width:46%;aspect-ratio:1;border-radius:50%;
+    background:radial-gradient(circle at 38% 30%,#ffeab2,#ecc568 52%,#a4812f 100%);
+    border:.1cqw solid #7c6122;box-shadow:0 0 .7cqw rgba(255,210,120,.45)}
+  .k-tam::after{content:"";position:absolute;inset:28%;border-radius:50%;
+    background:radial-gradient(circle at 40% 30%,#fff6d8,#d9ae4a);opacity:.8}
+  .k-rem{position:absolute;right:6%;top:-32%;width:13%;height:56%;border-radius:.15cqw;
+    background:linear-gradient(180deg,#453e52,#1a1622);transform:rotate(-16deg);
+    box-shadow:0 .1cqw .3cqw rgba(0,0,0,.6)}
+
+
+  /* 라이트 테마: 방이 보이도록 말풍선 유리판을 조금 더 투명하게 */
+  html[data-theme="light"] #chatList .msg{background-image:linear-gradient(rgba(255,252,248,.74),rgba(255,252,248,.74))}
   @media (prefers-color-scheme: light){
-    html:not([data-theme="dark"]) .kono{
-      background:
-        radial-gradient(120% 62% at 50% -8%, rgba(146,120,226,.34), transparent 58%),
-        radial-gradient(80% 48% at 4% 42%, rgba(255,110,180,.3), transparent 70%),
-        radial-gradient(80% 48% at 96% 38%, rgba(70,196,255,.28), transparent 70%),
-        linear-gradient(180deg,#e6dff6 0%,#f4f0fd 42%,#e4ddf2 100%);
-    }
-    html:not([data-theme="dark"]) .kono::before{
-      background:
-        repeating-linear-gradient(90deg, rgba(76,52,120,.09) 0 1px, transparent 1px 54px),
-        repeating-linear-gradient(0deg, rgba(76,52,120,.075) 0 1px, transparent 1px 46px);
-      opacity:.85;
-    }
-    html:not([data-theme="dark"]) .k-led{opacity:.9;box-shadow:0 0 7px rgba(255,110,190,.35),0 0 16px rgba(130,120,255,.2)}
-    html:not([data-theme="dark"]) .k-led.v{opacity:.55}
-    html:not([data-theme="dark"]) .k-beam{opacity:.8;mix-blend-mode:normal;
-      background:linear-gradient(180deg,rgba(255,132,196,.42),rgba(255,132,196,.1) 52%,transparent 78%)}
-    html:not([data-theme="dark"]) .k-beam.b2{background:linear-gradient(180deg,rgba(110,200,255,.4),rgba(110,200,255,.1) 54%,transparent 80%)}
-    html:not([data-theme="dark"]) .k-beam.b3{background:linear-gradient(180deg,rgba(178,146,255,.34),rgba(178,146,255,.08) 56%,transparent 82%)}
-    html:not([data-theme="dark"]) .k-mir{opacity:.9;box-shadow:0 0 12px rgba(150,158,200,.5),inset -2px -3px 6px rgba(0,0,0,.22)}
-    html:not([data-theme="dark"]) .k-stage{background:radial-gradient(50% 60% at 50% 100%,rgba(255,196,140,.3),rgba(255,150,200,.14) 55%,transparent 76%);mix-blend-mode:normal}
-    html:not([data-theme="dark"]) .k-eq{opacity:.68}
-    html:not([data-theme="dark"]) .k-floor{background:linear-gradient(180deg,transparent,rgba(122,106,166,.34))}
-    html:not([data-theme="dark"]) .k-ceil{background:linear-gradient(180deg,rgba(96,78,140,.22),rgba(96,78,140,.06) 60%,transparent)}
-    html:not([data-theme="dark"]) .k-vig{background:radial-gradient(130% 95% at 50% 40%,transparent 55%,rgba(120,105,160,.2) 100%)}
+    html:not([data-theme="dark"]) #chatList .msg{background-image:linear-gradient(rgba(255,252,248,.74),rgba(255,252,248,.74))}
+  }
+  /* 아주 낮은 채팅창(완료·거절 펼침 등): 가구는 숨기고 TV만 남긴다 */
+  @container (max-height: 170px){
+    .k-door,.k-doorglow,.k-coin,.k-sofa,.k-table,.k-rug,.k-ball,.k-sign,.k-spk,.k-amp,.k-dots{display:none}
+    .k-tv{left:50%;top:9%;bottom:9%;width:auto;transform:translateX(-50%)}
+    .k-ly1{font-size:clamp(5px,1.9cqw,9px);bottom:24%}
+    .k-ly2{display:none}
+    .k-sctop{font-size:4px}
+  }
+
+  /* --- 분위기 레이어 --- */
+  .k-wash{position:absolute;inset:0;z-index:1;
+    background:
+      radial-gradient(45% 36% at 50% 14%,rgba(180,190,255,.045),transparent 72%),
+      radial-gradient(55% 40% at 8% 40%,rgba(255,80,170,.09),transparent 72%),
+      radial-gradient(55% 40% at 92% 40%,rgba(70,140,255,.08),transparent 72%)}
+  .k-haze{position:absolute;inset:0;z-index:1;
+    background:linear-gradient(180deg,rgba(6,4,12,.06) 0%,rgba(6,4,12,.22) 62%,rgba(6,4,12,.46) 100%)}
+  .k-vig{position:absolute;inset:0;z-index:4;pointer-events:none;
+    background:radial-gradient(122% 92% at 50% 42%,transparent 52%,rgba(3,2,7,.55) 100%)}
+  .k-wash,.k-haze,.k-lights,.k-dots,.k-doorglow{pointer-events:none}
+
+  /* --- 라이트 테마 --- */
+  html[data-theme="light"] .kono{background:#e9dbcd}
+  html[data-theme="light"] .k-ceil{fill:url(#kCeilL)}
+  html[data-theme="light"] .k-wall{fill:url(#kWallL)}
+  html[data-theme="light"] .k-side{fill:url(#kSideLL)}
+  html[data-theme="light"] .k-side.r{fill:url(#kSideRL)}
+  html[data-theme="light"] .k-floor{fill:url(#kFloorL)}
+  html[data-theme="light"] .k-louv{fill:#8a5f45;fill-opacity:.06}
+  html[data-theme="light"] .k-louv2{fill:#8a5f45;fill-opacity:.07}
+  html[data-theme="light"] .k-pad-hl{stroke:#6c4636;stroke-opacity:.16}
+  html[data-theme="light"] .k-base{fill:#7a5aa8;fill-opacity:.10}
+  html[data-theme="light"] .k-wains{fill:url(#kWainsL)}
+  html[data-theme="light"] .k-neon.a{stroke:#ff69b8;filter:drop-shadow(0 0 3px rgba(255,105,184,.5))}
+  html[data-theme="light"] .k-neon.b{stroke:#8b96ff;filter:drop-shadow(0 0 3px rgba(139,150,255,.5))}
+  html[data-theme="light"] .k-neon.c{stroke:#5cc9e8;filter:drop-shadow(0 0 3px rgba(92,201,232,.45))}
+  html[data-theme="light"] .k-neon.glow{opacity:.18}
+  html[data-theme="light"] .k-lights{background:
+      radial-gradient(40% 26% at 50% 4%,rgba(255,185,232,.3),transparent 72%),
+      radial-gradient(30% 22% at 16% 0%,rgba(150,190,255,.22),transparent 74%),
+      radial-gradient(30% 22% at 84% 0%,rgba(190,165,255,.2),transparent 74%)}
+  html[data-theme="light"] .k-dots{opacity:.26}
+  html[data-theme="light"] .k-sofa::before{background:linear-gradient(180deg,#b8495d,#8e3346 62%,#6d2435)}
+  html[data-theme="light"] .k-sofa::after{background:linear-gradient(180deg,#c85a6d,#98394c)}
+  html[data-theme="light"] .k-cush{background:linear-gradient(180deg,#c05165,#9a3a4d 72%,#7f2c3e)}
+  html[data-theme="light"] .k-arm{background:linear-gradient(180deg,#b2455a,#7f2c3e)}
+  html[data-theme="light"] .k-door{background:linear-gradient(102deg,#5c4436 0%,#47332a 48%,#33241e 100%);border-color:#8a6b56}
+  html[data-theme="light"] .k-coin{background:linear-gradient(158deg,#6a5e78,#4b4058 52%,#372f44);border-color:rgba(60,40,80,.25)}
+  html[data-theme="light"] .k-amp{background:linear-gradient(180deg,#5b5068,#3d3448 64%,#2b2536)}
+  html[data-theme="light"] .k-spk{background:linear-gradient(180deg,#5e5368,#403849 70%,#2c2537)}
+  html[data-theme="light"] .k-haze{background:linear-gradient(180deg,rgba(255,250,244,.05) 0%,rgba(246,236,226,.16) 62%,rgba(226,208,192,.34) 100%)}
+  html[data-theme="light"] .k-vig{background:radial-gradient(122% 92% at 50% 42%,transparent 56%,rgba(90,60,45,.24) 100%)}
+  html[data-theme="light"] .k-wash{background:
+      radial-gradient(45% 36% at 50% 14%,rgba(255,255,255,.2),transparent 70%),
+      radial-gradient(55% 40% at 8% 40%,rgba(255,150,205,.1),transparent 72%),
+      radial-gradient(55% 40% at 92% 40%,rgba(140,190,255,.1),transparent 72%)}
+  @media (prefers-color-scheme: light){
+    html:not([data-theme="dark"]) .kono{background:#e9dbcd}
+    html:not([data-theme="dark"]) .k-ceil{fill:url(#kCeilL)}
+    html:not([data-theme="dark"]) .k-wall{fill:url(#kWallL)}
+    html:not([data-theme="dark"]) .k-side{fill:url(#kSideLL)}
+    html:not([data-theme="dark"]) .k-side.r{fill:url(#kSideRL)}
+    html:not([data-theme="dark"]) .k-floor{fill:url(#kFloorL)}
+    html:not([data-theme="dark"]) .k-louv{fill:#8a5f45;fill-opacity:.06}
+    html:not([data-theme="dark"]) .k-louv2{fill:#8a5f45;fill-opacity:.07}
+    html:not([data-theme="dark"]) .k-pad-hl{stroke:#6c4636;stroke-opacity:.16}
+    html:not([data-theme="dark"]) .k-base{fill:#7a5aa8;fill-opacity:.10}
+    html:not([data-theme="dark"]) .k-wains{fill:url(#kWainsL)}
+    html:not([data-theme="dark"]) .k-neon.a{stroke:#ff69b8;filter:drop-shadow(0 0 3px rgba(255,105,184,.5))}
+    html:not([data-theme="dark"]) .k-neon.b{stroke:#8b96ff;filter:drop-shadow(0 0 3px rgba(139,150,255,.5))}
+    html:not([data-theme="dark"]) .k-neon.c{stroke:#5cc9e8;filter:drop-shadow(0 0 3px rgba(92,201,232,.45))}
+    html:not([data-theme="dark"]) .k-neon.glow{opacity:.18}
+    html:not([data-theme="dark"]) .k-lights{background:
+        radial-gradient(40% 26% at 50% 4%,rgba(255,185,232,.3),transparent 72%),
+        radial-gradient(30% 22% at 16% 0%,rgba(150,190,255,.22),transparent 74%),
+        radial-gradient(30% 22% at 84% 0%,rgba(190,165,255,.2),transparent 74%)}
+    html:not([data-theme="dark"]) .k-dots{opacity:.26}
+    html:not([data-theme="dark"]) .k-sofa::before{background:linear-gradient(180deg,#b8495d,#8e3346 62%,#6d2435)}
+    html:not([data-theme="dark"]) .k-sofa::after{background:linear-gradient(180deg,#c85a6d,#98394c)}
+    html:not([data-theme="dark"]) .k-cush{background:linear-gradient(180deg,#c05165,#9a3a4d 72%,#7f2c3e)}
+    html:not([data-theme="dark"]) .k-arm{background:linear-gradient(180deg,#b2455a,#7f2c3e)}
+    html:not([data-theme="dark"]) .k-door{background:linear-gradient(102deg,#5c4436 0%,#47332a 48%,#33241e 100%);border-color:#8a6b56}
+    html:not([data-theme="dark"]) .k-coin{background:linear-gradient(158deg,#6a5e78,#4b4058 52%,#372f44);border-color:rgba(60,40,80,.25)}
+    html:not([data-theme="dark"]) .k-amp{background:linear-gradient(180deg,#5b5068,#3d3448 64%,#2b2536)}
+    html:not([data-theme="dark"]) .k-spk{background:linear-gradient(180deg,#5e5368,#403849 70%,#2c2537)}
+    html:not([data-theme="dark"]) .k-haze{background:linear-gradient(180deg,rgba(255,250,244,.05) 0%,rgba(246,236,226,.16) 62%,rgba(226,208,192,.34) 100%)}
+    html:not([data-theme="dark"]) .k-vig{background:radial-gradient(122% 92% at 50% 42%,transparent 56%,rgba(90,60,45,.24) 100%)}
+    html:not([data-theme="dark"]) .k-wash{background:
+        radial-gradient(45% 36% at 50% 14%,rgba(255,255,255,.2),transparent 70%),
+        radial-gradient(55% 40% at 8% 40%,rgba(255,150,205,.1),transparent 72%),
+        radial-gradient(55% 40% at 92% 40%,rgba(140,190,255,.1),transparent 72%)}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .k-dots,.k-vid{animation:none !important}
   }
 
   /* ===== 채팅 글자 검은 윤곽선 (코노 조명 위에서도 선명하게) ===== */
@@ -1515,18 +1689,183 @@
     </div>
     <div class="chat-body">
       <div class="kono" aria-hidden="true">
-        <div class="k-beam b1"></div><div class="k-beam b2"></div><div class="k-beam b3"></div>
-        <div class="k-mir"><span class="k-sp"><i style="left:18%;top:26%;opacity:0.90"></i><i style="left:72%;top:14%;opacity:0.70"></i><i style="left:88%;top:46%;opacity:0.80"></i><i style="left:30%;top:68%;opacity:0.65"></i><i style="left:60%;top:80%;opacity:0.75"></i><i style="left:12%;top:52%;opacity:0.50"></i><i style="left:46%;top:4%;opacity:0.60"></i><i style="left:80%;top:66%;opacity:0.55"></i></span></div>
-        <div class="k-led t"></div>
-        <div class="k-led v l"></div><div class="k-led v r"></div>
-        <div class="k-boke"><i style="--x:9%;--s:5px;--d:19s;--dl:-2s;--dx:16px"></i><i style="--x:27%;--s:4px;--d:24s;--dl:-9s;--dx:-12px"></i><i style="--x:47%;--s:7px;--d:21s;--dl:-14s;--dx:10px"></i><i style="--x:68%;--s:4px;--d:26s;--dl:-5s;--dx:-18px"></i><i style="--x:86%;--s:6px;--d:18s;--dl:-11s;--dx:12px"></i></div>
-        <div class="k-eq"><i style="--i:0;--h:0.28;--d:0.85s"></i><i style="--i:1;--h:0.74;--d:1.35s"></i><i style="--i:2;--h:0.48;--d:0.95s"></i><i style="--i:3;--h:0.93;--d:1.45s"></i><i style="--i:4;--h:0.67;--d:1.05s"></i><i style="--i:5;--h:0.41;--d:1.55s"></i><i style="--i:6;--h:0.87;--d:1.15s"></i><i style="--i:7;--h:0.61;--d:1.65s"></i><i style="--i:8;--h:0.35;--d:1.25s"></i><i style="--i:9;--h:0.80;--d:0.85s"></i><i style="--i:10;--h:0.54;--d:1.35s"></i><i style="--i:11;--h:0.28;--d:0.95s"></i><i style="--i:12;--h:0.74;--d:1.45s"></i><i style="--i:13;--h:0.48;--d:1.05s"></i><i style="--i:14;--h:0.93;--d:1.55s"></i><i style="--i:15;--h:0.67;--d:1.15s"></i></div>
-        <div class="k-stage"></div>
-        <div class="k-ceil"></div>
-        <div class="k-floor"></div>
+        <svg class="k-shell" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="kWall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#3f2a4e"/><stop offset=".34" stop-color="#2e1e3c"/>
+      <stop offset=".72" stop-color="#1f1529"/><stop offset="1" stop-color="#171020"/>
+    </linearGradient>
+    <linearGradient id="kCeil" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a0711"/><stop offset=".7" stop-color="#160e22"/>
+      <stop offset="1" stop-color="#2a1838"/>
+    </linearGradient>
+    <linearGradient id="kSideL" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#241631"/><stop offset=".5" stop-color="#190f26"/>
+      <stop offset="1" stop-color="#0e0917"/>
+    </linearGradient>
+    <linearGradient id="kSideR" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#0e0917"/><stop offset=".5" stop-color="#190f26"/>
+      <stop offset="1" stop-color="#261833"/>
+    </linearGradient>
+    <linearGradient id="kFloor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#33203f"/><stop offset=".3" stop-color="#201528"/>
+      <stop offset="1" stop-color="#0b0810"/>
+    </linearGradient>
+    <linearGradient id="kPanelG" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity=".085"/>
+      <stop offset=".2" stop-color="#ffffff" stop-opacity=".05"/>
+      <stop offset=".62" stop-color="#ffffff" stop-opacity=".025"/>
+      <stop offset="1" stop-color="#000000" stop-opacity=".10"/>
+    </linearGradient>
+    <linearGradient id="kWains" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4a3327"/><stop offset=".5" stop-color="#37251d"/>
+      <stop offset="1" stop-color="#241813"/>
+    </linearGradient>
+    <linearGradient id="kWainsL" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#a9785c"/><stop offset=".5" stop-color="#8e6048"/>
+      <stop offset="1" stop-color="#6f4834"/>
+    </linearGradient>
+    <linearGradient id="kCove" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff4fb0" stop-opacity="0"/>
+      <stop offset="1" stop-color="#ff4fb0" stop-opacity=".5"/>
+    </linearGradient>
+    <linearGradient id="kTube" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff4ff" stop-opacity=".75"/>
+      <stop offset="1" stop-color="#ffd9f4" stop-opacity=".25"/>
+    </linearGradient>
+    <linearGradient id="kReflTV" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9db4ff" stop-opacity=".28"/><stop offset="1" stop-color="#9db4ff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="kReflPink" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff5cb0" stop-opacity=".22"/><stop offset="1" stop-color="#ff5cb0" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="kReflWarm" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffb877" stop-opacity=".22"/><stop offset="1" stop-color="#ffb877" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="kFloorRefl" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#7ea8ff" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#7ea8ff" stop-opacity="0"/>
+    </radialGradient>
+
+    <linearGradient id="kWallL" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#efe0d4"/><stop offset=".4" stop-color="#e6d2c4"/>
+      <stop offset=".8" stop-color="#d9c1b1"/><stop offset="1" stop-color="#c9ad9c"/>
+    </linearGradient>
+    <linearGradient id="kCeilL" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7efe7"/><stop offset=".72" stop-color="#efe2d6"/>
+      <stop offset="1" stop-color="#e3d2c4"/>
+    </linearGradient>
+    <linearGradient id="kSideLL" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#c9b3a2"/><stop offset=".5" stop-color="#ddcabc"/>
+      <stop offset="1" stop-color="#f0e2d6"/>
+    </linearGradient>
+    <linearGradient id="kSideRL" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#f0e2d6"/><stop offset=".5" stop-color="#ddcabc"/>
+      <stop offset="1" stop-color="#c6b09f"/>
+    </linearGradient>
+    <linearGradient id="kFloorL" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9c7a67"/><stop offset=".3" stop-color="#836250"/>
+      <stop offset="1" stop-color="#5e4536"/>
+    </linearGradient>
+    <linearGradient id="kCoveL" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff7cc4" stop-opacity="0"/>
+      <stop offset="1" stop-color="#ff7cc4" stop-opacity=".32"/>
+    </linearGradient>
+  </defs>
+
+  <rect x="0" y="0" width="1000" height="1000" fill="#08060d"/>
+
+  <polygon class="k-ceil" points="93.4,0 906.6,0 800.0,118.0 200.0,118.0"/>
+  <polygon class="k-side" points="0,0 93.4,0 200.0,118.0 200.0,738.0 0,930.0"/>
+  <polygon class="k-side r" points="1000,0 906.6,0 800.0,118.0 800.0,738.0 1000,930.0"/>
+  <rect class="k-wall" x="200.0" y="118.0" width="600.0" height="620.0"/>
+  <polygon class="k-floor" points="0,930.0 200.0,738.0 800.0,738.0 1000,930.0 1000,1000 0,1000"/>
+
+  <polygon class="k-louv" points="0.0,-103.3 200.0,118.0 200.0,738.0 0.0,930.0"/>
+
+  <rect x="200.0" y="118.0" width="600.0" height="620.0" fill="url(#kFloorRefl)" opacity=".35"/>
+  <rect class="k-pad" x="208.0" y="128.0" width="142.0" height="142.0" rx="4"/><rect class="k-pad-hl" x="208.0" y="128.0" width="142.0" height="142.0" rx="4"/><rect class="k-pad" x="208.0" y="274.0" width="142.0" height="142.0" rx="4"/><rect class="k-pad-hl" x="208.0" y="274.0" width="142.0" height="142.0" rx="4"/><rect class="k-pad" x="208.0" y="420.0" width="142.0" height="142.0" rx="4"/><rect class="k-pad-hl" x="208.0" y="420.0" width="142.0" height="142.0" rx="4"/><rect class="k-pad" x="208.0" y="566.0" width="142.0" height="142.0" rx="4"/><rect class="k-pad-hl" x="208.0" y="566.0" width="142.0" height="142.0" rx="4"/><rect class="k-pad" x="354.0" y="128.0" width="142.0" height="142.0" rx="4"/><rect class="k-pad-hl" x="354.0" y="128.0" width="142.0" height="142.0" rx="4"/><rect class="k-pad" x="354.0" y="274.0" width="142.0" height="142.0" rx="4"/><rect class="k-pad-hl" x="354.0" y="274.0" width="142.0" height="142.0" rx="4"/><rect class="k-pad" x="354.0" y="420.0" width="142.0" height="142.0" rx="4"/><rect class="k-pad-hl" x="354.0" y="420.0" width="142.0" height="142.0" rx="4"/><rect class="k-pad" x="354.0" y="566.0" width="142.0" height="142.0" rx="4"/><rect class="k-pad-hl" x="354.0" y="566.0" width="142.0" height="142.0" rx="4"/><rect class="k-pad" x="500.0" y="128.0" width="142.0" height="142.0" rx="4"/><rect class="k-pad-hl" x="500.0" y="128.0" width="142.0" height="142.0" rx="4"/><rect class="k-pad" x="500.0" y="274.0" width="142.0" height="142.0" rx="4"/><rect class="k-pad-hl" x="500.0" y="274.0" width="142.0" height="142.0" rx="4"/><rect class="k-pad" x="500.0" y="420.0" width="142.0" height="142.0" rx="4"/><rect class="k-pad-hl" x="500.0" y="420.0" width="142.0" height="142.0" rx="4"/><rect class="k-pad" x="500.0" y="566.0" width="142.0" height="142.0" rx="4"/><rect class="k-pad-hl" x="500.0" y="566.0" width="142.0" height="142.0" rx="4"/><rect class="k-pad" x="646.0" y="128.0" width="142.0" height="142.0" rx="4"/><rect class="k-pad-hl" x="646.0" y="128.0" width="142.0" height="142.0" rx="4"/><rect class="k-pad" x="646.0" y="274.0" width="142.0" height="142.0" rx="4"/><rect class="k-pad-hl" x="646.0" y="274.0" width="142.0" height="142.0" rx="4"/><rect class="k-pad" x="646.0" y="420.0" width="142.0" height="142.0" rx="4"/><rect class="k-pad-hl" x="646.0" y="420.0" width="142.0" height="142.0" rx="4"/><rect class="k-pad" x="646.0" y="566.0" width="142.0" height="142.0" rx="4"/><rect class="k-pad-hl" x="646.0" y="566.0" width="142.0" height="142.0" rx="4"/>
+  <rect class="k-wains" x="200.0" y="676.0" width="600.0" height="36.0"/>
+  <rect x="200.0" y="676.0" width="600.0" height="2" fill="#ffd9a0" opacity=".18"/>
+  <rect class="k-base" x="200.0" y="712.0" width="600.0" height="26.0"/>
+
+  <!-- 정면 벽 위 천장 간접등(코브) -->
+  <rect x="200.0" y="118.0" width="600.0" height="26" fill="url(#kCove)" opacity=".85"/>
+
+  <!-- 천장 이음새 -->
+  <path d="M340,0 L260.0,118.0" stroke="#ffffff" stroke-opacity=".04" fill="none"/>
+  <path d="M660,0 L740.0,118.0" stroke="#ffffff" stroke-opacity=".04" fill="none"/>
+  <ellipse cx="500" cy="18" rx="170" ry="16" fill="#fff0ff" opacity=".035"/>
+
+  <!-- 네온 -->
+  <path class="k-neon glow a" d="M200.0,118.0 L800.0,118.0"/>
+  <path class="k-neon a" d="M200.0,118.0 L800.0,118.0"/>
+  <path class="k-neon a dim" d="M93.4,16 L200.0,118.0"/>
+  <path class="k-neon a dim" d="M906.6,16 L800.0,118.0"/>
+  <path class="k-neon glow b" d="M200.0,132.0 L200.0,712.0"/>
+  <path class="k-neon b" d="M200.0,132.0 L200.0,712.0"/>
+  <path class="k-neon glow b" d="M800.0,132.0 L800.0,712.0"/>
+  <path class="k-neon b" d="M800.0,132.0 L800.0,712.0"/>
+  <path class="k-neon glow c" d="M0,930.0 L200.0,738.0 L800.0,738.0 L1000,930.0"/>
+  <path class="k-neon c" d="M0,930.0 L200.0,738.0 L800.0,738.0 L1000,930.0"/>
+
+  <polygon points="330,738.0 470,738.0 520,1000 250,1000" fill="url(#kReflTV)" opacity=".5"/>
+  <polygon points="760,738.0 800,738.0 880,1000 800,1000" fill="url(#kReflPink)" opacity=".35"/>
+  <polygon points="200,738.0 250,738.0 190,1000 60,1000" fill="url(#kReflWarm)" opacity=".4"/>
+  <ellipse cx="500" cy="772.0" rx="250" ry="86" fill="url(#kFloorRefl)" opacity=".9"/>
+  <ellipse cx="330" cy="772.0" rx="120" ry="46" fill="#ffb066" opacity=".05"/>
+</svg>
+        <div class="k-lights"></div>
+        <div class="k-ball"><i class="k-ball-g"></i></div>
+        <div class="k-dots"><i style="left:6%;top:36%;--c:#ff77c8"></i><i style="left:20%;top:13%;--c:#8ad4ff"></i><i style="left:40%;top:83%;--c:#ffd479"></i><i style="left:64%;top:20%;--c:#a98bff"></i><i style="left:80%;top:68%;--c:#7dffc3"></i><i style="left:92%;top:42%;--c:#ff8fb0"></i><i style="left:32%;top:46%;--c:#8affea"></i><i style="left:56%;top:62%;--c:#ff9ae0"></i></div>
+
+        <div class="k-door">
+          <span class="k-door-frame"></span>
+          <span class="k-door-glass"></span>
+          <span class="k-door-no">5번방</span>
+          <span class="k-door-plate">사용중</span>
+          <span class="k-door-handle"></span>
+        </div>
+        <div class="k-doorglow"></div>
+
+        <div class="k-sign"><span>노래방</span></div>
+        <div class="k-spk l"><i></i><i></i><b></b></div>
+        <div class="k-spk r"><i></i><i></i><b></b></div>
+
+        <div class="k-tvglow"></div>
+        <div class="k-tv">
+          <div class="k-scr">
+            <div class="k-vid"></div>
+            <div class="k-sctop"><b>18</b><span>밤편지</span><em>잔여 3곡</em></div>
+            <div class="k-ly k-ly1"><span class="hl">노래방</span> 가고 싶다</div>
+            <div class="k-ly k-ly2">마이크 잡고 한 곡 더 ♪</div>
+          </div>
+        </div>
+
+        <div class="k-amp">
+          <i class="k-amp-knob"></i>
+          <span class="k-amp-disp">NO.1580</span>
+          <span class="k-amp-name">반주기</span>
+          <i class="k-amp-btn"></i>
+        </div>
+
+        <div class="k-coin">
+          <span class="k-coin-cap">동전노래방</span>
+          <span class="k-coin-slot"></span>
+          <span class="k-coin-price">500원 1곡</span>
+          <span class="k-7seg"><i class="dg red"><i class="s b"></i><i class="s c"></i></i><i class="dg grn"><i class="s a"></i><i class="s b"></i><i class="s c"></i></i></span>
+          <span class="k-coin-lbl">잔여곡</span>
+        </div>
+
+        <div class="k-sofa"><i class="k-cush c1"></i><i class="k-cush c2"></i><i class="k-cush c3"></i><i class="k-arm l"></i><i class="k-arm r"></i></div>
+        <div class="k-rug"></div>
+        <div class="k-table"><i class="k-tam"></i><i class="k-rem"></i></div>
+
+        <div class="k-wash"></div>
+        <div class="k-haze"></div>
         <div class="k-vig"></div>
       </div>
-      <div class="scroll" id="chatList" aria-live="polite"></div>
+            <div class="scroll" id="chatList" aria-live="polite"></div>
       <button class="parrot-fab" id="parrotBtn" type="button" aria-pressed="true" aria-label="앵무새 애니메이션 켜기/끄기" title="노래하는 앵무새 켜기/끄기">🐦</button>
       <div class="parrot" id="parrot" aria-hidden="true">
         <span class="pnote n1">♪</span><span class="pnote n2">♫</span><span class="pnote n3">♪</span><span class="pnote n4">♫</span>
