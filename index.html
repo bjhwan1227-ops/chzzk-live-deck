@@ -360,6 +360,25 @@
     background:var(--gold-deep);border-radius:4px;padding:0 4px 1px;
   }
   .resv-line:active .go{background:color-mix(in srgb,var(--gold) 26%,var(--gold-deep))}
+  /* 예약이 2곡 이상일 때 무대 아래에 다음 곡들을 바로 보여 준다 */
+  .resv-preview{flex:none;display:flex;flex-direction:column;border-top:1px solid var(--line-soft)}
+  .resv-preview[hidden]{display:none}
+  .resv-row{
+    display:flex;align-items:center;gap:6px;min-width:0;width:100%;
+    padding:3px 8px;font-size:10.5px;line-height:1.35;text-align:left;
+    border-top:1px solid var(--line-soft);background:transparent;color:var(--ink-2);
+  }
+  .resv-row:first-child{border-top:0}
+  .resv-row:active{background:color-mix(in srgb,var(--gold) 10%,transparent)}
+  .resv-row .ri{
+    flex:none;font-family:var(--cond);font-size:8px;font-weight:800;letter-spacing:.1em;
+    color:var(--gold);border:1px solid color-mix(in srgb,var(--gold) 40%,var(--line));
+    background:var(--gold-deep);border-radius:4px;padding:0 4px 1px;min-width:26px;text-align:center;
+  }
+  .resv-row .rt{flex:1 1 auto;min-width:0;font-weight:800;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .resv-row .rn{flex:none;max-width:34%;color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .resv-row.more{color:var(--gold);font-weight:700}
+  .resv-row.more .ri{background:transparent;border-style:dashed}
   .stage-card{padding:5px 8px 6px}
   .stage-card + .stage-card{border-top:1px solid var(--line-soft)}
   .sc-row{display:flex;align-items:center;gap:7px;min-width:0}
@@ -502,11 +521,9 @@
   #queueSec{flex:0 1 auto;min-height:0;max-height:26dvh;transition:max-height .2s ease}
   body.has-stage #queueSec{max-height:20dvh}
   body.done-open #queueSec{max-height:42dvh}
-  /* 예약이 2곡 이상 쌓이면: 목록이 한눈에 보이게 늘리고, 채팅은 최소 높이를 지킨다 */
-  body.resv-many #queueSec{max-height:52dvh}
-  body.resv-many.has-stage #queueSec{max-height:48dvh}
-  body.resv-many.done-open #queueSec{max-height:52dvh}
-  body.resv-many #chatSec{flex:1 1 auto;min-height:104px}
+  /* 신청곡이 3건 이상 쌓이면: 목록과 채팅이 남는 공간을 나눠 갖고, 채팅은 최소 높이 유지 */
+  body.queue-tall #queueSec{flex:1 1 0;max-height:52dvh}
+  body.queue-tall #chatSec{flex:1 1 0;min-height:104px}
   #queueScroll{flex:1 1 auto;padding:0}
   #queueList{display:flex;flex-direction:column}
   .strip{
@@ -695,12 +712,12 @@
   }
   .msg .t{margin-left:auto;flex:none;font-family:var(--mono);font-size:9px;color:var(--dim)}
   .msg .m{font-size:13.5px;color:var(--ink);opacity:.94;overflow-wrap:anywhere;letter-spacing:-.01em}
-  /* 치지직 이모티콘 이미지 — 글자 높이에 맞춰 그린다 */
+  /* 치지직 이모티콘 이미지 — 글자 높이에 맞춰 그린다 (로드 후 재배치가 없게 정사각형 박스) */
   .msg .m img.emo,.msg .a-msg img.emo{
-    height:1.45em;width:auto;vertical-align:-.32em;margin:0 1px;
+    height:1.45em;width:1.45em;vertical-align:-.32em;margin:0 1px;
     border-radius:4px;object-fit:contain;background:transparent;
   }
-  .msg.alert .a-msg img.emo{height:1.35em;vertical-align:-.28em}
+  .msg.alert .a-msg img.emo{height:1.35em;width:1.35em;vertical-align:-.28em}
   .msg.self{background:color-mix(in srgb,var(--ok) 9%,var(--chassis))}
   .msg.self .m{color:color-mix(in srgb,var(--ok) 80%,var(--ink));opacity:1}
   .msg.hit{background:color-mix(in srgb,var(--gold) 9%,var(--chassis))}
@@ -765,14 +782,14 @@
 
   /* ---------------- 채팅창 노래하는 앵무새 (코카티엘) ---------------- */
   .parrot{
-    position:absolute;right:5px;bottom:5px;width:68px;height:74px;
+    position:absolute;right:6px;bottom:2px;width:62px;height:68px;
     pointer-events:none;z-index:3;opacity:.94;
     filter:drop-shadow(0 3px 6px rgba(0,0,0,.28));
     transition:opacity .25s ease;
   }
   #chatSec.parrot-off .parrot{display:none}
   /* 마지막 채팅이 앵무새에 가리지 않게 바닥 여백을 준다 */
-  #chatSec.parrot-on #chatList{padding-bottom:56px}
+  #chatSec.parrot-on #chatList{padding-bottom:74px}
   .parrot svg{width:100%;height:100%;overflow:visible;display:block}
   .parrot .pbird{transform-origin:50% 92%;animation:pBob 2.6s ease-in-out infinite}
   .parrot .pcrest{transform-origin:32px 22px;animation:pCrest 2.6s ease-in-out infinite}
@@ -1071,6 +1088,7 @@
     }
     #stageSec{grid-column:1;grid-row:1}
     #queueSec{grid-column:1;grid-row:2;max-height:none}
+    body.queue-tall #queueSec{max-height:none}
     #chatSec{grid-column:2;grid-row:1 / span 2;min-height:0}
     body.has-stage #queueSec,body.done-open #queueSec{max-height:none}
     .sc-title{font-size:21px}
@@ -1133,6 +1151,7 @@
 
     <div id="stageList"></div>
     <button class="resv-line" id="resvLine" type="button" hidden aria-haspopup="dialog" aria-label="예약 대기열 목록 열기"></button>
+    <div class="resv-preview" id="resvPreview" hidden></div>
 
     <div class="lyr" id="lyrBox">
       <div class="lyr-top">
@@ -1334,7 +1353,7 @@
     lastPending:0, clearArmed:0, resvOpen:false, resvArmed:{}, resvSig:"",
     seenAlerts:{}, alertQueue:[], alertOn:false, syncAt:null, ghost:null,
     fxSeen:{}, fxCool:{}, fxReady:false, lastBurst:0, autoplayRid:0,
-    delayMs:null, delayAt:0, resvMany:false,
+    delayMs:null, delayAt:0, queueTall:false,
     parrot: (function(){ try{ return localStorage.getItem("deck.parrot") !== "0"; }catch(e){ return true; } })()
   };
 
@@ -1347,6 +1366,7 @@
       queueScroll=$("#queueScroll"), queueList=$("#queueList"),
       stageSec=$("#stageSec"), stageList=$("#stageList"), stageHint=$("#stageHint"),
       stageDone=$("#stageDone"), resvChip=$("#resvChip"), resvCount=$("#resvCount"), resvLine=$("#resvLine"),
+      resvPreview=$("#resvPreview"),
       pendingCnt=$("#pendingCnt"), acceptedCnt=$("#acceptedCnt"),
       doneWrap=$("#doneWrap"), doneToggle=$("#doneToggle"), doneToggle2=$("#doneToggle2"),
       doneLabel=$("#doneLabel"), doneLabel2=$("#doneLabel2"), doneList=$("#doneList"),
@@ -1696,18 +1716,29 @@
       stageDone.setAttribute("data-id", head.id);
       stageDone.setAttribute("data-action", "played");
       stageDone.disabled = !!st.busy[head.id];
-      if(reserved.length){
+      if(reserved.length >= 2){
+        resvChip.hidden = false;
+        resvCount.textContent = reserved.length;
+        resvLine.hidden = true;
+        resvLine.innerHTML = "";
+        renderResvPreview(reserved);
+        resvPreview.hidden = false;
+      } else if(reserved.length === 1){
         resvChip.hidden = false;
         resvCount.textContent = reserved.length;
         resvLine.hidden = false;
         resvLine.innerHTML = '<span class="k">Next</span>' +
           '<span class="rt">' + songTitle(reserved[0]) + '</span>' +
           '<span class="rn">@' + esc(reserved[0].nickname) + '</span>' +
-          '<span class="go">' + (reserved.length > 1 ? '외 ' + (reserved.length - 1) + '곡 · 목록' : '목록') + ' ▸</span>';
+          '<span class="go">목록 ▸</span>';
+        resvPreview.hidden = true;
+        resvPreview.innerHTML = "";
       } else {
         resvChip.hidden = true;
         resvLine.hidden = true;
         resvLine.innerHTML = "";
+        resvPreview.hidden = true;
+        resvPreview.innerHTML = "";
       }
       ensureLyrics(head);
     } else {
@@ -1717,6 +1748,8 @@
       resvChip.hidden = true;
       resvLine.hidden = true;
       resvLine.innerHTML = "";
+      resvPreview.hidden = true;
+      resvPreview.innerHTML = "";
       if(lyr.rid !== null) resetLyrics();
     }
 
@@ -1758,11 +1791,11 @@
       setDoneOpen(false);
     }
     queueScroll.scrollTop = keep;
-    // 예약 대기열이 2긒 이상이면 목록을 넓게 보여 준다 (채팅은 최소 높이 유지)
-    var many = reservedList().length >= 2;
-    if(many !== st.resvMany){
-      st.resvMany = many;
-      document.body.classList.toggle("resv-many", many);
+    // 신청곡이 3긒 이상 쌓이면 목록을 넓게 보여 준다 (채팅은 최소 높이 유지)
+    var tall = pend.length >= 3;
+    if(tall !== st.queueTall){
+      st.queueTall = tall;
+      document.body.classList.toggle("queue-tall", tall);
     }
     if(st.resvOpen) renderResvList();
   }
@@ -1772,6 +1805,25 @@
     // 수락한 곡 중 맨 앞이 무대, 나머지가 예약 대기열
     var acc = st.requests.filter(function(r){ return r.status === "accepted"; });
     return acc.slice(1);
+  }
+
+  // 무대 아래 인라인 예약 미리보기 — 다음 곡 + 그 다음 곡, 나머지는 시트에서
+  function renderResvPreview(rows){
+    var shown = rows.slice(0, 2);
+    var html = shown.map(function(r, i){
+      return '<button class="resv-row" type="button" data-action="resv-open" aria-haspopup="dialog" aria-label="예약 대기열 열기">' +
+        '<span class="ri">' + (i === 0 ? 'NEXT' : (i + 1)) + '</span>' +
+        '<span class="rt">' + songTitle(r) + '</span>' +
+        '<span class="rn">@' + esc(r.nickname) + '</span>' +
+      '</button>';
+    }).join("");
+    if(rows.length > shown.length){
+      html += '<button class="resv-row more" type="button" data-action="resv-open" aria-haspopup="dialog">' +
+        '<span class="ri">+' + (rows.length - shown.length) + '</span>' +
+        '<span class="rt">예약 ' + rows.length + '곡 전체 보기</span>' +
+        '<span class="rn">▸</span></button>';
+    }
+    resvPreview.innerHTML = html;
   }
 
   function renderResvList(force){
@@ -2013,6 +2065,13 @@
 
     if(atBottom){
       requestAnimationFrame(function(){ chatList.scrollTop = chatList.scrollHeight; });
+      // 이미지/폰트가 늦게 자리 잡아 높이가 변해도 바닥을 유지한다
+      // (그새 사용자가 위로 올렸다면 건드리지 않는다)
+      setTimeout(function(){
+        if(chatList.scrollHeight - chatList.scrollTop - chatList.clientHeight < 48){
+          chatList.scrollTop = chatList.scrollHeight;
+        }
+      }, 350);
     }
     st.firstChat = false;
   }
@@ -2883,6 +2942,10 @@
     if(!el) return;
     var action = el.getAttribute("data-action");
     var id = el.getAttribute("data-id");
+    if(action === "resv-open"){
+      openResv();
+      return;
+    }
     if(action === "resv-cancel"){
       armCancelResv(Number(id));
       return;
