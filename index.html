@@ -707,7 +707,7 @@
   #chatList{flex:1 1 auto;padding:6px;display:flex;flex-direction:column;gap:4px}
   .msg{
     display:flex;flex-direction:column;gap:1px;min-width:0;
-    padding:6px 9px;border-radius:10px;background:color-mix(in srgb,var(--ink) 4%,var(--chassis));
+    padding:6px 9px;border-radius:10px;background:color-mix(in srgb,var(--ink) 4%,transparent);
     font-size:13.5px;line-height:1.4;
     transition:opacity .4s ease,transform .4s ease;
   }
@@ -728,9 +728,9 @@
     border-radius:4px;object-fit:contain;background:transparent;
   }
   .msg.alert .a-msg img.emo{height:1.35em;width:1.35em;vertical-align:-.28em}
-  .msg.self{background:color-mix(in srgb,var(--ok) 9%,var(--chassis))}
+  .msg.self{background:color-mix(in srgb,var(--ok) 9%,transparent)}
   .msg.self .m{color:color-mix(in srgb,var(--ok) 80%,var(--ink));opacity:1}
-  .msg.hit{background:color-mix(in srgb,var(--gold) 9%,var(--chassis))}
+  .msg.hit{background:color-mix(in srgb,var(--gold) 9%,transparent)}
   .msg.hit .m{color:color-mix(in srgb,var(--gold) 82%,var(--ink));font-weight:700;opacity:1}
   .metag{
     font-family:var(--cond);font-size:8px;font-weight:800;letter-spacing:.1em;
@@ -760,19 +760,19 @@
     padding-left:25px;line-height:1.4;
   }
   .msg.alert.donation{
-    background:color-mix(in srgb,var(--donate) 9%,var(--chassis));
+    background:color-mix(in srgb,var(--donate) 9%,transparent);
     box-shadow:inset 2px 0 0 var(--donate);
   }
   .msg.alert.donation .ico{background:color-mix(in srgb,var(--donate) 18%,transparent);color:var(--donate)}
   .msg.alert.donation .amount{color:var(--donate)}
   .msg.alert.subscription{
-    background:color-mix(in srgb,var(--sub) 9%,var(--chassis));
+    background:color-mix(in srgb,var(--sub) 9%,transparent);
     box-shadow:inset 2px 0 0 var(--sub);
   }
   .msg.alert.subscription .ico{background:color-mix(in srgb,var(--sub) 18%,transparent);color:var(--sub)}
   .msg.alert.subscription .amount{color:var(--sub)}
   .msg.alert.follow{
-    background:color-mix(in srgb,var(--ink) 4%,var(--chassis));
+    background:color-mix(in srgb,var(--ink) 4%,transparent);
     box-shadow:inset 2px 0 0 var(--line);
   }
   .msg.alert.follow .ico{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--dim)}
@@ -790,47 +790,68 @@
   .dots i:nth-child(3){animation-delay:.3s}
   @keyframes bounce{0%,100%{transform:translateY(0);opacity:.4}50%{transform:translateY(-3px);opacity:1}}
 
-  /* ---------------- 채팅창 노래하는 앵무새 (코카티엘) ---------------- */
+  /* ---------------- 채팅창 노래하는 앵무새 (노랑왕관앵무·코카티엘) ---------------- */
+  /* 채팅 말풍선(z-index 1)보다 뒤(z-index 0)에 은은한 워터마크로 앉아, 춤추며 노래한다 */
   .parrot{
-    position:absolute;right:6px;bottom:2px;width:62px;height:68px;
-    pointer-events:none;z-index:3;opacity:.94;
-    filter:drop-shadow(0 3px 6px rgba(0,0,0,.28));
+    position:absolute;left:50%;bottom:0;transform:translateX(-50%);
+    width:clamp(124px,40vmin,196px);max-width:calc(100% - 18px);
+    aspect-ratio:200/216;max-height:calc(100% - 6px);
+    pointer-events:none;z-index:0;opacity:.24;
     transition:opacity .25s ease;
   }
+  /* 라이트 테마: 흰 바탕에 묻히지 않도록 살짝 눌러 같은 정도의 은은함을 만든다 */
+  html[data-theme="light"] .parrot{filter:brightness(.6) saturate(1.35)}
+  @media (prefers-color-scheme: light){
+    html:not([data-theme="dark"]) .parrot{filter:brightness(.6) saturate(1.35)}
+  }
   #chatSec.parrot-off .parrot{display:none}
-  /* 마지막 채팅이 앵무새에 가리지 않게 바닥 여백을 준다 */
-  #chatSec.parrot-on #chatList{padding-bottom:74px}
-  .parrot svg{width:100%;height:100%;overflow:visible;display:block}
-  .parrot .pbird{transform-origin:50% 92%;animation:pBob 2.6s ease-in-out infinite}
-  .parrot .pcrest{transform-origin:32px 22px;animation:pCrest 2.6s ease-in-out infinite}
-  .parrot .pbeak{transform-origin:22px 30px;animation:pSing 1.7s ease-in-out infinite}
-  .parrot .pbeak-lower{transform-origin:23px 34px;animation:pSing 1.7s ease-in-out infinite .08s}
-  .parrot .peye{animation:pBlink 5.2s steps(1) infinite}
+  #chatList{position:relative;z-index:1}
+  .parrot svg{width:100%;height:100%;display:block;overflow:visible}
+  .pbird,.phead,.pcrest,.pwing,.ptail,.pbeak-up,.pbeak-low,.peye{transform-box:view-box}
+  .parrot .pbird{transform-origin:102px 206px;animation:pSway 2.9s ease-in-out infinite}
+  .parrot .phead{transform-origin:102px 112px;animation:pNod 1.45s ease-in-out infinite}
+  .parrot .pcrest{transform-origin:100px 72px;animation:pCrest 1.9s ease-in-out infinite}
+  .parrot .pwing-l{transform-origin:86px 124px;animation:pFlapL .95s ease-in-out infinite}
+  .parrot .pwing-r{transform-origin:120px 126px;animation:pFlapR .95s ease-in-out infinite .12s}
+  .parrot .ptail{transform-origin:84px 176px;animation:pTail 2.9s ease-in-out infinite}
+  .parrot .pbeak-up{transform-origin:112px 74px;animation:pBeakUp .72s ease-in-out infinite}
+  .parrot .pbeak-low{transform-origin:120px 92px;animation:pBeakLow .72s ease-in-out infinite}
+  .parrot .peye{transform-origin:119px 63px;animation:pBlink 5.4s steps(1) infinite}
   .parrot .pnote{
-    position:absolute;font-family:var(--disp);font-size:12px;line-height:1;
-    color:var(--gold);opacity:0;text-shadow:0 1px 2px rgba(0,0,0,.35);
+    position:absolute;font-family:var(--disp);line-height:1;color:var(--gold);opacity:0;
   }
-  .parrot .n1{right:6px;top:22px;animation:pNote 3s ease-out infinite}
-  .parrot .n2{right:-1px;top:34px;font-size:10px;animation:pNote 3s ease-out infinite 1.1s}
-  .parrot .n3{right:11px;top:16px;font-size:9px;animation:pNote 3s ease-out infinite 2.1s}
-  /* 방송이 꺼져 있어도 토글이 켜져 있으면 그대로 보이게 한다 (오프라인에선 흐리게/멈춰두지 않음) */
-  @keyframes pBob{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-2.4px) rotate(-1.2deg)}}
-  @keyframes pCrest{0%,100%{transform:rotate(0deg)}45%{transform:rotate(-6deg)}70%{transform:rotate(3deg)}}
-  @keyframes pSing{0%,100%{transform:scaleY(1)}45%{transform:scaleY(.45)}60%{transform:scaleY(1.2)}}
-  @keyframes pBlink{0%,94%{transform:scaleY(1)}96%,98%{transform:scaleY(.12)}100%{transform:scaleY(1)}}
+  .parrot .n1{right:6%;top:32%;font-size:16px;animation:pNote 4.2s ease-out infinite}
+  .parrot .n2{right:-2%;top:46%;font-size:12px;animation:pNote 4.6s ease-out infinite 1.3s}
+  .parrot .n3{right:15%;top:24%;font-size:10px;animation:pNote 5s ease-out infinite 2.6s}
+  /* 좌우 스웨이 + 머리 까딱 + 날개 펄럭 + 부리 뻐끔 (transform만 사용해 60fps 유지) */
+  @keyframes pSway{
+    0%,100%{transform:translateY(0) rotate(-2.2deg)}
+    25%{transform:translateY(-4px) rotate(.6deg)}
+    50%{transform:translateY(-1px) rotate(2.2deg)}
+    75%{transform:translateY(-3.4px) rotate(.4deg)}
+  }
+  @keyframes pNod{
+    0%,100%{transform:translateY(0) rotate(-6deg)}
+    35%{transform:translateY(-2px) rotate(2deg)}
+    65%{transform:translateY(-1px) rotate(5deg)}
+  }
+  @keyframes pCrest{
+    0%,100%{transform:rotate(3deg)}
+    40%{transform:rotate(-7deg)}
+    70%{transform:rotate(-2deg)}
+  }
+  @keyframes pFlapL{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(12deg)}}
+  @keyframes pFlapR{0%,100%{transform:rotate(4deg)}50%{transform:rotate(-12deg)}}
+  @keyframes pTail{0%,100%{transform:rotate(1.5deg)}50%{transform:rotate(-2.5deg)}}
+  @keyframes pBeakUp{0%,100%{transform:rotate(0deg)}45%{transform:rotate(-10deg)}55%{transform:rotate(-8deg)}}
+  @keyframes pBeakLow{0%,100%{transform:rotate(0deg)}45%{transform:rotate(9deg)}55%{transform:rotate(7deg)}}
+  @keyframes pBlink{0%,93%{transform:scaleY(1)}95%,97%{transform:scaleY(.1)}100%{transform:scaleY(1)}}
   @keyframes pNote{
-    0%{opacity:0;transform:translate(0,4px) scale(.7)}
-    18%{opacity:.95}
-    70%{opacity:.8}
-    100%{opacity:0;transform:translate(5px,-18px) scale(1.05)}
+    0%{opacity:0;transform:translate(0,6px) rotate(-6deg) scale(.7)}
+    16%{opacity:.9}
+    60%{opacity:.75}
+    100%{opacity:0;transform:translate(14px,-46px) rotate(10deg) scale(1.05)}
   }
-  .parrot-toggle{
-    flex:none;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;
-    font-size:11px;line-height:1;border-radius:5px;border:1px solid var(--line);
-    background:var(--well);opacity:.55;
-  }
-  .parrot-toggle[aria-pressed="true"]{opacity:1;border-color:color-mix(in srgb,var(--gold) 45%,var(--line));background:var(--gold-deep)}
-
 
   /* per-feature test chips */
   .tests{display:flex;align-items:center;gap:3px;flex:none;min-width:0;overflow:hidden}
@@ -1237,38 +1258,84 @@
     <div class="scroll" id="chatList" aria-live="polite"></div>
     <div class="parrot" id="parrot" aria-hidden="true">
       <span class="pnote n1">♪</span><span class="pnote n2">♫</span><span class="pnote n3">♪</span>
-      <svg viewBox="0 0 68 74" role="img">
-        <rect x="8" y="62" width="50" height="3" rx="1.5" fill="#8b7d63" opacity=".45"/>
+      <svg viewBox="0 0 200 216" aria-hidden="true">
+        <defs>
+          <linearGradient id="pBodyG" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#dfe3e8"/><stop offset=".55" stop-color="#c3c9d1"/><stop offset="1" stop-color="#a5acb6"/>
+          </linearGradient>
+          <linearGradient id="pWingG" x1="0" y1="0" x2=".6" y2="1">
+            <stop offset="0" stop-color="#cbd1d9"/><stop offset="1" stop-color="#868e99"/>
+          </linearGradient>
+          <linearGradient id="pHeadG" x1=".15" y1="0" x2=".9" y2="1">
+            <stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#f7b716"/>
+          </linearGradient>
+          <linearGradient id="pNapeG" x1="0" y1="0" x2="1" y2=".3">
+            <stop offset="0" stop-color="#b3bac4"/><stop offset="1" stop-color="#d6dbe2"/>
+          </linearGradient>
+          <clipPath id="pHeadClip"><circle cx="100" cy="78" r="34"/></clipPath>
+        </defs>
+
         <g class="pbird">
-          <!-- 꼬리 -->
-          <path d="M45 50 L60 60 L55 64 L43 56 Z" fill="#e7b23c"/>
-          <!-- 발 -->
-          <path d="M29 58 v5 M37 58 v5" stroke="#cf8b34" stroke-width="2.6" stroke-linecap="round"/>
-          <!-- 몸통 -->
-          <ellipse cx="33" cy="46" rx="15.5" ry="14" fill="#ffd451"/>
-          <ellipse cx="35" cy="50" rx="9.5" ry="9" fill="#ffeaa6"/>
-          <!-- 날개 -->
-          <path d="M22 39 q-6 9 2 15 q7 2 7-7 q1-8-9-8Z" fill="#f0b93a"/>
-          <path d="M24 43 q-2 6 2 9" stroke="#dca42f" stroke-width="1.4" fill="none" stroke-linecap="round"/>
-          <!-- 볏 -->
-          <g class="pcrest">
-            <path d="M26 21 q-3-10 1-13 q2 5 5 9 Z" fill="#ffcf3e"/>
-            <path d="M31 19 q0-11 5-13 q-1 6 1 11 Z" fill="#ffc42f"/>
-            <path d="M36 20 q3-8 8-8 q-3 4-4 9 Z" fill="#ffcf3e"/>
+          <!-- 긴 꼬리 -->
+          <g class="ptail">
+            <path d="M84 174 C68 190 50 204 30 214 C52 214 76 202 94 184 Z" fill="#9aa2ac"/>
+            <path d="M68 200 C54 206 42 211 30 214 C46 212 58 206 70 200 Z" fill="#c0c6ce"/>
           </g>
-          <!-- 머리 -->
-          <circle cx="32" cy="29" r="12" fill="#ffd95e"/>
-          <!-- 볼 패치 -->
-          <circle cx="39" cy="32.5" r="4.3" fill="#ff8a3d"/>
-          <circle cx="39" cy="32.5" r="4.3" fill="#ff7030" opacity=".25"/>
-          <!-- 눈 -->
-          <ellipse class="peye" cx="31" cy="27.5" rx="3.2" ry="3.5" fill="#2b2118"/>
-          <circle cx="30" cy="26.2" r="1.05" fill="#fff"/>
-          <!-- 부리 -->
-          <path class="pbeak" d="M20.6 30.5 q-4.4 2.2 -5 5.2 q3.2 1.4 5.4-1.2 Z" fill="#f2a53c"/>
-          <path class="pbeak-lower" d="M21.2 35.6 q-3.4 2.2 0 4.2 q2.2.6 2.6-1.8 Z" fill="#d98a2a"/>
-          <!-- 발목 -->
-          <path d="M31 57 h4" stroke="#cf8b34" stroke-width="2.6" stroke-linecap="round"/>
+
+          <!-- 발 -->
+          <g fill="none" stroke="#c69c86" stroke-width="5.5" stroke-linecap="round">
+            <path d="M94 186 v10"/><path d="M116 186 v10"/>
+          </g>
+          <g fill="none" stroke="#a87f6c" stroke-width="3.2" stroke-linecap="round">
+            <path d="M94 196 l-8 5 M94 196 v6 M94 196 l8 5"/>
+            <path d="M116 196 l-8 5 M116 196 v6 M116 196 l8 5"/>
+          </g>
+
+          <!-- 몸통 -->
+          <ellipse cx="102" cy="150" rx="41" ry="50" fill="url(#pBodyG)"/>
+          <ellipse cx="100" cy="168" rx="18" ry="22" fill="#f2eee4" opacity=".22"/>
+
+          <g class="phead">
+            <!-- 볏 (노란 왕관 깃털) -->
+            <g class="pcrest" fill="url(#pHeadG)">
+              <path d="M90 72 Q89.2 47.4 64 12 Q65.6 38.4 90 72 Z"/>
+              <path d="M100 72 Q104.2 44.6 84 0 Q80.3 29.6 100 72 Z"/>
+              <path d="M108 72 Q116.2 52.7 110 16 Q101.7 37 108 72 Z"/>
+            </g>
+
+            <!-- 머리 -->
+            <circle cx="100" cy="78" r="34" fill="url(#pHeadG)"/>
+            <g clip-path="url(#pHeadClip)">
+              <path d="M62 40 C86 42 97 61 92 78 C87 95 76 106 66 114 L48 114 L48 38 Z" fill="url(#pNapeG)"/>
+            </g>
+
+            <!-- 볼터치 -->
+            <ellipse cx="112" cy="81" rx="9.5" ry="8.5" fill="#ff7a3d" opacity=".95"/>
+
+            <!-- 눈 -->
+            <g class="peye">
+              <ellipse cx="119" cy="63" rx="5.6" ry="6.2" fill="#2a211b"/>
+              <circle cx="117" cy="60.6" r="1.8" fill="#fff"/>
+            </g>
+
+            <!-- 부리 -->
+            <g class="pbeak-up">
+              <path d="M119 71 C132 72 143 79 142 86 C141 93 137 99 132 101 C133 95 129 86 121 78 Z" fill="#eeb98f"/>
+              <path d="M124 92 C130 94 135 97 134 100" stroke="#cd8b5f" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+              <ellipse cx="128" cy="79" rx="2.2" ry="1.4" fill="#c07c48" transform="rotate(-16 128 79)"/>
+            </g>
+            <path class="pbeak-low" d="M124 90 C129 92 133 96 132 100 C128 102 124 99 123 96 Z" fill="#d79c78"/>
+          </g>
+
+          <!-- 왼쪽 날개 (뒤쪽) -->
+          <g class="pwing-l">
+            <path d="M88 118 C70 112 48 118 32 134 C30 140 34 146 40 149 C48 143 56 138 64 135 C58 143 58 150 62 154 C72 152 82 148 88 143 Z" fill="#8d95a0"/>
+          </g>
+
+          <!-- 오른쪽 날개 (앞쪽) -->
+          <g class="pwing-r">
+            <path d="M116 122 C134 116 156 122 172 138 C174 144 170 150 164 153 C156 147 148 142 140 139 C146 147 146 154 142 158 C132 156 122 152 116 147 Z" fill="url(#pWingG)"/>
+          </g>
         </g>
       </svg>
     </div>
