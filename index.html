@@ -811,13 +811,7 @@
   .parrot .n1{right:6px;top:22px;animation:pNote 3s ease-out infinite}
   .parrot .n2{right:-1px;top:34px;font-size:10px;animation:pNote 3s ease-out infinite 1.1s}
   .parrot .n3{right:11px;top:16px;font-size:9px;animation:pNote 3s ease-out infinite 2.1s}
-  body:not(.live) #chatSec.parrot-on .parrot{opacity:.5}
-  body:not(.live) .parrot .pnote{display:none}
-  body:not(.live) .parrot .pbird,
-  body:not(.live) .parrot .pcrest,
-  body:not(.live) .parrot .pbeak,
-  body:not(.live) .parrot .pbeak-lower,
-  body:not(.live) .parrot .peye{animation-play-state:paused}
+  /* 방송이 꺼져 있어도 토글이 켜져 있으면 그대로 보이게 한다 (오프라인에선 흐리게/멈춰두지 않음) */
   @keyframes pBob{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-2.4px) rotate(-1.2deg)}}
   @keyframes pCrest{0%,100%{transform:rotate(0deg)}45%{transform:rotate(-6deg)}70%{transform:rotate(3deg)}}
   @keyframes pSing{0%,100%{transform:scaleY(1)}45%{transform:scaleY(.45)}60%{transform:scaleY(1.2)}}
