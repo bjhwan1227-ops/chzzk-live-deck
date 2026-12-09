@@ -202,15 +202,16 @@
     font-family:var(--cond);font-style:normal;font-size:8.5px;font-weight:800;
     letter-spacing:.12em;text-transform:uppercase;color:var(--dim-2);
   }
-  /* 방송 지연 — 1초마다 갱신되는 추정값 */
+  /* 방송 지연 — 1초마다 갱신되는 추정값 (헤더 두 번째 줄 오른쪽) */
   .delay{
     flex:none;display:inline-flex;align-items:center;gap:3px;
-    font-family:var(--cond);font-size:8.5px;font-weight:800;letter-spacing:.06em;
+    font-family:var(--cond);font-size:9.5px;font-weight:800;letter-spacing:.04em;
     color:var(--gold);background:color-mix(in srgb,var(--gold) 11%,transparent);
     border:1px solid color-mix(in srgb,var(--gold) 30%,var(--line));
-    border-radius:5px;padding:1px 5px;line-height:1.45;
+    border-radius:5px;padding:1px 6px;line-height:1.45;cursor:pointer;
+    -webkit-appearance:none;appearance:none;text-transform:none;
   }
-  .delay b{font-family:var(--mono);font-size:9.5px;font-weight:800;letter-spacing:-.02em}
+  .delay b{font-family:var(--mono);font-size:11px;font-weight:800;letter-spacing:-.02em}
   .delay.stale{color:var(--dim-2);background:var(--well);border-color:var(--line)}
   .delay.stale b{color:var(--dim)}
   .auto{
@@ -652,8 +653,8 @@
     background:var(--ok-deep);border-radius:4px;padding:1px 4px;
   }
 
-  /* done drawer */
-  .done{border-top:1px solid var(--line-soft);flex:none;background:var(--well)}
+  /* done drawer — 열어도 신청곡을 잡아먹지 않게: 접히고, 목록은 3개까지만 보이고 안에서 스크롤 */
+  .done{border-top:1px solid var(--line-soft);flex:0 1 auto;min-height:28px;position:relative;background:var(--well)}
   .done-head{display:flex;align-items:center;gap:6px;padding:4px 8px}
   .done-toggle{
     flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:4px;
@@ -661,8 +662,15 @@
   }
   .done-toggle .chev{transition:transform .18s ease}
   .done-toggle[aria-expanded="true"] .chev{transform:rotate(90deg)}
-  .done-list{display:none;flex-direction:column;padding:0 6px 6px;gap:3px;max-height:120px;overflow-y:auto}
+  .done-list{display:none;flex-direction:column;padding:0 6px 6px;gap:3px;max-height:90px;overflow-y:auto;overscroll-behavior:contain}
   .done-list.open{display:flex}
+  /* 목록이 더 남아 있으면 아래쪽을 흐리게 — 스크롤할 수 있다는 표시 */
+  .done.more::after{
+    content:"";position:absolute;left:0;right:0;bottom:0;height:15px;pointer-events:none;
+    background:linear-gradient(to bottom,transparent,var(--well));
+    opacity:1;transition:opacity .15s ease;
+  }
+  .done.more.at-end::after{opacity:0}
   .done-row{
     display:flex;align-items:center;gap:5px;min-width:0;
     border:1px solid var(--line-soft);border-radius:6px;padding:3px 6px;
@@ -1134,7 +1142,7 @@
   <div class="subbar">
     <span class="live-title off" id="liveTitle">방송이 켜지면 자동으로 연결됩니다</span>
     <span class="status" id="note"><span id="noteText">연결 확인 중…</span></span>
-    <span class="delay" id="delayChip" hidden title="치지직 라이브 지연 추정값 · 라이브 엣지 + 플레이어 버퍼 (1초마다 갱신)">지연 <b id="delayVal">–</b></span>
+    <button class="delay" id="delayChip" type="button" hidden title="치지직 라이브 지연 추정값 · 라이브 엣지 + 플레이어 버퍼 (1초마다 갱신)" aria-label="방송 지연 자세히 보기">지연 <b id="delayVal">–</b></button>
     <span class="uptime hide" id="uptimeStat"><span id="upTimer">00:00:00</span></span>
   </div>
 </header>
@@ -1507,7 +1515,7 @@
     var dly = (typeof st.delayMs === "number") ? st.delayMs : null;
     if(st.isLive && !st.paused){
       delayChip.hidden = false;
-      delayVal.textContent = dly == null ? "–" : (dly/1000).toFixed(1) + "초";
+      delayVal.textContent = dly == null ? "–" : "≈" + (dly/1000).toFixed(1) + "초";
       delayChip.classList.toggle("stale", dly == null);
       delayChip.title = dly == null
         ? "방송 지연 측정 중… (치지직 라이브 플레이리스트 기준)"
@@ -1785,13 +1793,14 @@
           '<button class="undo" data-action="'+undoTo+'" data-id="'+r.id+'">되돌리기</button>' +
         '</div>';
       }).join("");
+      syncDoneMore();
     } else {
       doneWrap.hidden = true;
       doneList.classList.remove("open");
       setDoneOpen(false);
     }
     queueScroll.scrollTop = keep;
-    // 신청곡이 3긒 이상 쌓이면 목록을 넓게 보여 준다 (채팅은 최소 높이 유지)
+    // 신청곡이 3건 이상 쌓이면 목록을 넓게 보여 준다 (채팅은 최소 높이 유지)
     var tall = pend.length >= 3;
     if(tall !== st.queueTall){
       st.queueTall = tall;
@@ -1944,6 +1953,18 @@
     doneToggle2.setAttribute("aria-expanded", open ? "true" : "false");
     doneList.classList.toggle("open", open);
     document.body.classList.toggle("done-open", !!open);
+    if(open){ doneList.scrollTop = 0; }
+    syncDoneMore();
+  }
+
+  // 목록이 3줄을 넘어 스크롤해야 하면 아래쪽을 흐리고, 끝까지 내리면 흐림을 거둔다
+  function syncDoneMore(){
+    var over = doneList.scrollHeight - doneList.clientHeight;
+    var more = doneList.classList.contains("open") && over > 4;
+    doneWrap.classList.toggle("more", more);
+    doneWrap.classList.toggle("at-end", more && doneList.scrollTop >= over - 4);
+    var total = (st.finished || []).length;
+    doneLabel2.textContent = "최근 기록 " + total + (more ? " · 스크롤" : "");
   }
 
   // ---------------------------------------------------------------- chat
@@ -3009,6 +3030,21 @@
     poll();
   });
 
+  // 방송 지연 칩 — 숫자만으로는 알기 어려워서, 누르면 계산 내역을 보여 준다
+  delayChip.addEventListener("click", function(){
+    if(!st.isLive || st.paused){
+      toast("방송이 켜지면 지연을 재서 여기에 보여 줍니다");
+      return;
+    }
+    if(typeof st.delayMs !== "number" || st.delayMs == null){
+      toast(st.delayAt ? "지연을 다시 재는 중이에요" : "지연을 재는 중이에요");
+      return;
+    }
+    toast("방송 지연 ≈" + (st.delayMs/1000).toFixed(1) + "초 · 라이브 엣지 " +
+          ((st.delayEdgeMs||0)/1000).toFixed(1) + "초 + 플레이어 버퍼 " +
+          ((st.delayHoldMs||0)/1000).toFixed(1) + "초");
+  });
+
   doneToggle.addEventListener("click", function(){
     setDoneOpen(!doneList.classList.contains("open"));
   });
@@ -3016,6 +3052,10 @@
     setDoneOpen(!doneList.classList.contains("open"));
   });
   clearBtn.addEventListener("click", function(e){ e.stopPropagation(); clearDone(clearBtn); });
+  doneList.addEventListener("scroll", function(){
+    var over = doneList.scrollHeight - doneList.clientHeight;
+    doneWrap.classList.toggle("at-end", over > 4 && doneList.scrollTop >= over - 4);
+  }, {passive:true});
   clearBtn.addEventListener("keydown", function(e){
     if(e.key === "Enter" || e.key === " "){ e.preventDefault(); clearDone(clearBtn); }
   });
