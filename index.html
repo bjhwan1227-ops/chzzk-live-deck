@@ -525,14 +525,18 @@
 
   /* ---------------- request strips ---------------- */
   /* 가로 화면이 아니면 바깥은 절대 늘어나지 않는다. 넘치는 것은 이 안에서만 스크롤. */
-  #queueSec{flex:0 1 auto;min-height:0;max-height:26dvh;transition:max-height .2s ease}
+  #queueSec{flex:0 0 auto;min-height:0;max-height:26dvh;transition:max-height .2s ease}
   body.has-stage #queueSec{max-height:20dvh}
   body.done-open #queueSec{max-height:52dvh}
-  /* 신청곡이 3건 이상 쌓이면: 목록과 채팅이 남는 공간을 나눠 갖고, 채팅은 최소 높이 유지 */
-  body.queue-tall #queueSec{flex:1 1 0;max-height:52dvh}
-  body.queue-tall #chatSec{flex:1 1 0;min-height:104px}
+  /* 신청곡은 최대 3건까지만 보인다(나머지는 목록 안 스크롤).
+     3건이 차면 덱이 3건 높이만큼은 확보되도록 상한을 올리고, 채팅은 최소 높이를 지킨다.
+     1~2건으로 줄면 #queueScroll의 max-height(JS가 앞 3건 높이로 계산)가 줄어 덱도 같이 줄어든다. */
+  body.queue-full #queueSec{flex:0 0 auto;max-height:58dvh}
+  body.queue-full #chatSec{flex:1 1 0;min-height:104px}
   #queueScroll{flex:1 1 auto;padding:0}
   #queueList{display:flex;flex-direction:column}
+  /* 0건일 때도 덱이 납작하게 접히지 않도록 최소 높이를 준다 */
+  #queueSec.queue-empty #queueScroll{min-height:58px}
   .strip{
     position:relative;display:flex;
     border-bottom:1px solid var(--line-soft);
@@ -844,50 +848,69 @@
       radial-gradient(20% 12% at 12% 0%,rgba(130,170,255,.08),transparent 80%),
       radial-gradient(20% 12% at 88% 0%,rgba(170,140,255,.08),transparent 80%),
       radial-gradient(54% 26% at 50% 100%,rgba(255,180,120,.10),transparent 76%)}
-  .k-ball{position:absolute;left:50%;top:2.2%;width:3.7cqw;min-width:12px;max-width:26px;aspect-ratio:1;
+  .k-ball{position:absolute;left:50%;top:1.6%;width:8.6cqw;min-width:26px;max-width:48px;aspect-ratio:1;
     transform:translateX(-50%);border-radius:50%;z-index:3;
-    background:radial-gradient(circle at 34% 27%,#ffffff 0 10%,#e8edff 20%,#a9b4d8 46%,#5a6486 74%,#252a3e 100%);
-    box-shadow:0 0 .9cqw rgba(190,210,255,.4),0 0 2cqw rgba(150,120,255,.2),inset -2px -3px 5px rgba(0,0,0,.5)}
-  .k-ball::before{content:"";position:absolute;left:50%;top:-1.4cqw;width:1px;height:1.4cqw;
-    background:linear-gradient(180deg,transparent,rgba(255,255,255,.4))}
-  .k-ball-g{position:absolute;inset:0;border-radius:50%;overflow:hidden;opacity:.5;
+    background:radial-gradient(circle at 34% 26%,#ffffff 0 9%,#eef3ff 18%,#b9c4e6 44%,#616b8e 72%,#222739 100%);
+    box-shadow:0 0 1.1cqw rgba(200,220,255,.5),0 0 3cqw rgba(150,120,255,.28),
+      inset -3px -4px 8px rgba(0,0,0,.55),inset 2px 2px 6px rgba(255,255,255,.25)}
+  .k-ball::before{content:"";position:absolute;left:50%;top:-1.9cqw;width:1px;height:1.9cqw;
+    background:linear-gradient(180deg,transparent,rgba(255,255,255,.45))}
+  .k-ball::after{content:"";position:absolute;left:50%;top:8%;width:150%;height:150%;
+    transform:translateX(-50%);border-radius:50%;pointer-events:none;
+    background:radial-gradient(circle,rgba(190,210,255,.18) 0%,rgba(150,140,255,.07) 46%,transparent 66%)}
+  .k-ball-g{position:absolute;inset:0;border-radius:50%;overflow:hidden;opacity:.62;
     background:
-      repeating-linear-gradient(90deg,rgba(255,255,255,.5) 0 1px,transparent 1px 3px),
-      repeating-linear-gradient(0deg,rgba(255,255,255,.36) 0 1px,transparent 1px 3px)}
+      repeating-linear-gradient(90deg,rgba(255,255,255,.55) 0 1px,transparent 1px 3.1px),
+      repeating-linear-gradient(0deg,rgba(255,255,255,.4) 0 1px,transparent 1px 3.1px)}
+  .k-ball-g::after{content:"";position:absolute;left:-30%;top:-30%;width:60%;height:60%;
+    border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.9),transparent 70%)}
   .k-dots{position:absolute;left:50%;top:9%;width:70cqw;aspect-ratio:1;transform:translateX(-50%);
     animation:kDots 46s linear infinite;opacity:.34;z-index:1}
   .k-dots i{position:absolute;width:1.4%;aspect-ratio:1;border-radius:50%;background:var(--c,#fff);
     box-shadow:0 0 6px var(--c,#fff),0 0 12px var(--c,#fff)}
   @keyframes kDots{from{transform:translateX(-50%) rotate(0)}to{transform:translateX(-50%) rotate(360deg)}}
 
-  /* --- 방음 출입문 --- */
-  .k-door{position:absolute;left:1%;top:25%;width:14.6%;height:53%;
-    transform:skewY(7deg);border-radius:.3cqw;z-index:2;
-    background:linear-gradient(102deg,#221a2d 0%,#171122 48%,#0d0a15 100%);
-    border:.18cqw solid #4a3d58;
-    box-shadow:inset 0 0 2cqw rgba(0,0,0,.65),0 .3cqw 1.2cqw rgba(0,0,0,.5)}
-  .k-door-frame{position:absolute;left:6%;right:6%;top:4%;bottom:4%;border-radius:.2cqw;
-    border:.1cqw solid rgba(255,255,255,.12);box-shadow:inset 0 0 1.2cqw rgba(0,0,0,.6)}
-  .k-door-glass{position:absolute;left:19%;right:19%;top:8%;height:26%;border-radius:.2cqw;
+  /* --- 방음 출입문 (왼쪽 벽의 원근에 맞춘 사다리꼴: 앞쪽이 크고 안쪽으로 갈수록 작아진다) --- */
+  .k-door{position:absolute;left:1.6%;top:17.5%;width:13.6%;height:72%;z-index:2;
+    clip-path:polygon(0 0,100% 7.6%,100% 82.5%,0 100%);
+    filter:drop-shadow(0 0 1.5px rgba(176,150,214,.5)) drop-shadow(0 0 6px rgba(120,90,170,.25));
     background:
-      linear-gradient(180deg,rgba(255,232,188,.55) 0%,rgba(255,240,206,.95) 34% 62%,rgba(214,168,120,.7) 100%);
-    box-shadow:0 0 1.1cqw rgba(255,214,150,.55),inset 0 0 .5cqw rgba(255,255,255,.4);
-    border:.14cqw solid #6c5a78}
+      linear-gradient(90deg,rgba(255,255,255,.05),transparent 26%),
+      linear-gradient(96deg,#2a2137 0%,#1a1324 46%,#0f0a17 100%);
+    box-shadow:inset 0 0 2.2cqw rgba(0,0,0,.66),inset 0 0 0 1px rgba(255,255,255,.06)}
+  /* 문틀: 문 안쪽에 한 겹 더 어두운 판을 두어 두께를 만든다 */
+  .k-door-frame{position:absolute;left:9%;right:9%;top:2.6%;bottom:2.6%;
+    clip-path:polygon(0 .8%,100% 0,100% 99.2%,0 100%);
+    background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(0,0,0,.22) 42%,rgba(0,0,0,.38));
+    box-shadow:inset 0 0 1.4cqw rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.08)}
+  /* 문 안쪽 패널 이음새 */
+  .k-door::after{content:"";position:absolute;left:11%;right:11%;top:36%;height:1px;
+    background:linear-gradient(90deg,rgba(255,255,255,.14),rgba(255,255,255,.03));
+    box-shadow:0 1px 0 rgba(0,0,0,.55)}
+  .k-door-glass{position:absolute;left:24%;right:24%;top:20%;height:17%;border-radius:.2cqw;
+    background:
+      linear-gradient(180deg,rgba(255,236,198,.5) 0%,rgba(255,242,212,.9) 38% 66%,rgba(216,172,124,.66) 100%);
+    box-shadow:0 0 1.2cqw rgba(255,212,150,.5),inset 0 0 .5cqw rgba(255,255,255,.45),
+      0 0 0 1px rgba(210,196,226,.35)}
   .k-door-glass::after{content:"";position:absolute;inset:0;border-radius:inherit;
-    background:linear-gradient(118deg,transparent 44%,rgba(255,255,255,.55) 50%,transparent 57%)}
-  .k-door-no{position:absolute;left:50%;top:38%;transform:translateX(-50%);
+    background:linear-gradient(118deg,transparent 42%,rgba(255,255,255,.55) 50%,transparent 58%)}
+  .k-door-no{position:absolute;left:50%;top:42%;transform:translateX(-50%);
     font-family:var(--sans);font-weight:800;font-size:clamp(3.6px,1.2cqw,7px);letter-spacing:-.02em;
-    color:rgba(232,236,248,.62);white-space:nowrap}
-  .k-door-plate{position:absolute;left:50%;top:53%;transform:translateX(-50%);
+    color:rgba(232,236,248,.6);white-space:nowrap}
+  .k-door-plate{position:absolute;left:50%;top:49%;transform:translateX(-50%);
     font-family:var(--sans);font-size:clamp(3.8px,1.3cqw,8px);font-weight:800;letter-spacing:-.02em;
     color:#ffdcdc;background:linear-gradient(180deg,#d33a52,#9c2136);border-radius:.18cqw;
-    padding:.12em .45em;white-space:nowrap;box-shadow:0 0 .6cqw rgba(255,70,100,.55)}
-  .k-door-handle{position:absolute;left:14%;top:66%;width:.4cqw;min-width:2px;height:14%;
-    border-radius:99px;background:linear-gradient(180deg,#dfe5f2,#8b93a8);
-    box-shadow:0 0 .4cqw rgba(255,255,255,.3)}
+    padding:.12em .45em;white-space:nowrap;box-shadow:0 0 .7cqw rgba(255,70,100,.5)}
+  .k-door-handle{position:absolute;left:15%;top:60%;width:.42cqw;min-width:2px;height:9.5%;
+    border-radius:99px;background:linear-gradient(90deg,#eef3ff,#9aa3b8 46%,#5c6478);
+    box-shadow:0 0 .5cqw rgba(255,255,255,.25),0 .1cqw .3cqw rgba(0,0,0,.6)}
+  /* 문 아래로 새는 복도 불빛 */
+  .k-door::before{content:"";position:absolute;left:2%;right:2%;bottom:0;height:1.4%;
+    background:linear-gradient(180deg,rgba(255,214,160,.55),rgba(255,196,130,0));
+    filter:blur(.6px)}
   /* 창으로 새는 복도 불빛 */
-  .k-doorglow{position:absolute;left:1%;top:38%;width:26%;height:30%;z-index:1;
-    background:radial-gradient(60% 60% at 12% 40%,rgba(255,206,150,.28),transparent 72%);
+  .k-doorglow{position:absolute;left:.4%;top:24%;width:22%;height:22%;z-index:1;
+    background:radial-gradient(56% 52% at 34% 46%,rgba(255,206,150,.3),transparent 74%);
     filter:blur(2px)}
 
   /* --- 스피커 --- */
@@ -948,46 +971,68 @@
   .k-ly1 .hl{color:#5cffb0;text-shadow:0 0 .4em rgba(80,255,180,.85),0 .1em .28em rgba(0,0,0,.9)}
   .k-ly2{bottom:9%;font-size:clamp(5px,2.25cqw,13px);color:rgba(178,255,220,.9)}
 
-  /* --- 반주기 --- */
-  .k-amp{position:absolute;left:34%;top:44.5%;width:32%;height:6%;z-index:2;
-    display:flex;align-items:center;gap:3.5%;padding:0 2.5%;border-radius:.35cqw;
-    background:linear-gradient(180deg,#241d2f,#120e1c 64%,#090711);
-    border:.07cqw solid rgba(255,255,255,.08);
-    box-shadow:0 .3cqw .9cqw rgba(0,0,0,.6),inset 0 .1cqw 0 rgba(255,255,255,.07)}
-  .k-amp-knob{width:1.4cqw;min-width:4px;aspect-ratio:1;border-radius:50%;flex:none;
-    background:radial-gradient(circle at 35% 30%,#d5dbe9,#6d7488 60%,#2b3040)}
-  .k-amp-disp{flex:1 1 auto;text-align:center;font-family:var(--mono);font-weight:700;
-    font-size:clamp(3.6px,1.4cqw,8px);letter-spacing:.05em;color:#ff9a6b;
-    text-shadow:0 0 .5em rgba(255,120,70,.85);background:rgba(0,0,0,.6);border-radius:.2cqw;
-    padding:.04em .2em;overflow:hidden;white-space:nowrap}
-  .k-amp-name{flex:none;font-family:var(--cond);font-weight:700;letter-spacing:.05em;
-    font-size:clamp(3px,1.05cqw,6px);color:rgba(220,226,245,.45)}
-  .k-amp-btn{width:.95cqw;min-width:3px;aspect-ratio:1;border-radius:.14cqw;flex:none;
-    background:linear-gradient(180deg,#59e0a8,#1e8f68);box-shadow:0 0 .4cqw rgba(80,230,170,.7)}
+  /* --- 반주기 (TJ/금영 스타일: 곡번호 LED · 우선예약/취소/시작 · 마이크 단자 · 볼륨 노브) --- */
+  .k-amp{position:absolute;left:25.6%;top:41.4%;width:34.6%;height:13.6%;z-index:2;
+    border-radius:.45cqw;padding:.3cqw;
+    background:linear-gradient(180deg,#3a3049,#1d1630 58%,#0c0815);
+    box-shadow:0 .35cqw 1cqw rgba(0,0,0,.66),inset 0 .12cqw 0 rgba(255,255,255,.1),
+      0 0 1.8cqw rgba(255,60,150,.12)}
+  .k-amp-face{position:relative;height:100%;display:flex;gap:3%;padding:5% 5.5%;border-radius:.3cqw;
+    background:linear-gradient(180deg,#231c31,#120d1d 62%,#0a0712);
+    box-shadow:inset 0 0 .9cqw rgba(0,0,0,.75),inset 0 .08cqw 0 rgba(255,255,255,.06)}
+  .k-amp-disp{flex:0 0 46%;display:flex;flex-direction:column;justify-content:center;gap:8%;
+    padding:5% 6%;border-radius:.22cqw;
+    background:linear-gradient(180deg,#0a0507,#170b0c);
+    box-shadow:inset 0 0 .6cqw rgba(0,0,0,.95),inset 0 0 0 1px rgba(255,120,60,.16)}
+  .k-amp-no{font-family:var(--mono);font-weight:800;font-size:clamp(9px,3.4cqw,15px);line-height:1;
+    letter-spacing:.08em;color:#ff9a5c;
+    text-shadow:0 0 .45em rgba(255,110,50,.95),0 0 .1em rgba(255,200,160,.75)}
+  .k-amp-tag{align-self:flex-start;font-style:normal;font-size:clamp(3px,1cqw,5.4px);font-weight:800;
+    letter-spacing:.14em;color:#ffd9b0;background:rgba(255,140,70,.16);border-radius:2px;padding:0 3px}
+  .k-amp-pad{flex:1 1 auto;display:grid;grid-template-columns:repeat(2,1fr);gap:8% 9%;align-content:center}
+  .k-amp-pad i{font-style:normal;display:flex;align-items:center;justify-content:center;
+    font-size:clamp(3px,1.05cqw,5.6px);font-weight:800;letter-spacing:-.03em;color:#d8dee9;
+    background:linear-gradient(180deg,#4b4159,#2b2340);border-radius:.16cqw;padding:7% 0;
+    box-shadow:inset 0 .08cqw 0 rgba(255,255,255,.18),0 .08cqw .2cqw rgba(0,0,0,.6)}
+  .k-amp-pad i.go{color:#06130d;background:linear-gradient(180deg,#6eeab2,#1f9d6e);
+    box-shadow:inset 0 .08cqw 0 rgba(255,255,255,.35),0 0 .5cqw rgba(90,240,180,.4)}
+  .k-amp-pad i.jack{border-radius:50%;aspect-ratio:1;padding:0;
+    background:radial-gradient(circle at 36% 30%,#6a7284,#262b36 58%,#0a0c11);
+    box-shadow:inset 0 0 0 1px rgba(255,255,255,.16),inset 0 -.12cqw .2cqw rgba(0,0,0,.85)}
+  .k-amp-brand{font-family:var(--cond);font-size:clamp(3px,.95cqw,5.2px);font-weight:800;
+    letter-spacing:.22em;color:rgba(255,176,120,.5);line-height:1}
 
-  /* --- 동전 투입기 --- */
-  .k-coin{position:absolute;left:79.8%;top:34.5%;width:17.2%;height:27.5%;z-index:2;
-    transform:skewY(-6deg);border-radius:.4cqw;
-    display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
-    gap:.3em;padding:4.5% 5% 5%;
-    background:linear-gradient(158deg,#4d4059,#2a2138 52%,#120d1c);
-    border:.1cqw solid rgba(255,255,255,.11);
-    box-shadow:inset 0 .12cqw 0 rgba(255,255,255,.1),
-      0 .45cqw 1.2cqw rgba(0,0,0,.6),0 0 2.4cqw rgba(255,60,150,.16)}
-  .k-coin::after{content:"";position:absolute;left:9%;right:9%;top:41%;height:1px;
-    background:rgba(255,255,255,.12);box-shadow:0 1px 0 rgba(0,0,0,.7)}
-  .k-coin-cap{font-family:var(--sans);font-size:clamp(3.8px,1.3cqw,8px);font-weight:800;
-    letter-spacing:-.02em;color:rgba(255,255,255,.55);white-space:nowrap}
-  .k-coin-slot{width:62%;height:1.4cqw;min-height:3px;border-radius:.15cqw;margin-top:.05em;
-    background:linear-gradient(180deg,#04030a,#151022);
-    box-shadow:inset 0 .08cqw .2cqw rgba(0,0,0,.95),0 0 .5cqw rgba(90,255,180,.5);
-    border:.06cqw solid rgba(120,255,200,.28)}
-  .k-coin-price{font-family:var(--sans);font-size:clamp(4.6px,1.95cqw,11px);font-weight:900;
-    letter-spacing:-.03em;color:#1a1206;background:linear-gradient(180deg,#ffdc85,#f0b337);
-    border-radius:.2cqw;padding:.05em .35em;white-space:nowrap;
-    box-shadow:0 .1cqw .3cqw rgba(0,0,0,.55),inset 0 .08em 0 rgba(255,255,255,.75)}
-  .k-7seg{display:flex;gap:.4em;margin-top:.15em}
-  .k-7seg .dg{position:relative;display:block;width:2.35cqw;min-width:8px;height:4.1cqw;min-height:16px;
+  /* --- 반주기 선반 (반주기·동전 투입기가 이 위에 나란히 놓인다) --- */
+  .k-shelf{position:absolute;left:24%;top:55.2%;width:51.5%;height:1.7%;z-index:1;
+    border-radius:.15cqw;
+    background:linear-gradient(180deg,#5a4633,#37281c 46%,#1d150e);
+    box-shadow:0 .22cqw .6cqw rgba(0,0,0,.5),inset 0 .08cqw 0 rgba(255,255,255,.16)}
+  .k-shelf::before{content:"";position:absolute;left:6%;right:6%;top:100%;height:190%;
+    background:linear-gradient(180deg,rgba(0,0,0,.42),transparent 78%);filter:blur(2px)}
+  .k-shelf::after{content:"";position:absolute;left:14%;right:14%;top:100%;height:60%;
+    background:linear-gradient(90deg,transparent,rgba(0,0,0,.45) 50%,transparent);filter:blur(1px)}
+
+  /* --- 동전 투입기 (반주기 바로 오른쪽, 정면 벽에 붙은 세로형 코인 박스) --- */
+  .k-coin{position:absolute;left:61.4%;top:40.3%;width:12.4%;height:14.9%;z-index:2;
+    display:flex;flex-direction:column;align-items:center;gap:.28em;padding:6% 5% 5%;
+    border-radius:.4cqw;
+    background:linear-gradient(158deg,#514566,#2b2239 52%,#140e1e);
+    box-shadow:inset 0 .1cqw 0 rgba(255,255,255,.12),0 .35cqw .9cqw rgba(0,0,0,.6),
+      0 0 1.6cqw rgba(255,60,150,.14)}
+  .k-coin::before{content:"";position:absolute;left:8%;right:8%;top:41%;height:1px;
+    background:rgba(255,255,255,.14);box-shadow:0 1px 0 rgba(0,0,0,.7)}
+  .k-coin-cap{font-family:var(--cond);font-size:clamp(3.4px,1.15cqw,6.6px);font-weight:800;
+    letter-spacing:.1em;color:rgba(255,255,255,.5);white-space:nowrap}
+  .k-coin-slot{width:66%;height:.9cqw;min-height:2px;border-radius:99px;margin-top:.08em;
+    background:linear-gradient(180deg,#04030a,#1a1428);
+    box-shadow:inset 0 .08cqw .2cqw rgba(0,0,0,.95),0 0 .55cqw rgba(90,255,180,.5);
+    border:1px solid rgba(120,255,200,.28)}
+  .k-coin-price{font-family:var(--sans);font-size:clamp(4px,1.6cqw,8px);font-weight:900;letter-spacing:-.04em;
+    color:#221605;background:linear-gradient(180deg,#ffe08f,#f0b337);border-radius:.2cqw;
+    padding:.08em .4em;white-space:nowrap;
+    box-shadow:0 .1cqw .3cqw rgba(0,0,0,.55),inset 0 .08em 0 rgba(255,255,255,.8)}
+  .k-7seg{display:flex;gap:.35em;margin-top:.1em}
+  .k-7seg .dg{position:relative;display:block;width:2.1cqw;min-width:7px;height:3.6cqw;min-height:14px;
     color:#ff3535}
   .k-7seg .dg.grn{color:#46ff74}
   .dg .s{position:absolute;background:currentColor;border-radius:.06em;
@@ -998,7 +1043,10 @@
   .dg .s.b{right:0;top:2.5%}.dg .s.c{right:0;bottom:2.5%}
   .dg .s.f{left:0;top:2.5%}.dg .s.e{left:0;bottom:2.5%}
   .k-coin-lbl{font-family:var(--sans);font-size:clamp(2.8px,.95cqw,5.5px);font-weight:700;
-    letter-spacing:.14em;color:rgba(255,255,255,.42);margin-top:.1em}
+    letter-spacing:.06em;color:rgba(255,255,255,.42);white-space:nowrap}
+  .k-coin-tray{margin-top:auto;width:72%;height:11%;border-radius:0 0 .3cqw .3cqw;
+    background:linear-gradient(180deg,#05040a,#191122);
+    box-shadow:inset 0 .1cqw .2cqw rgba(0,0,0,.9),0 0 .3cqw rgba(255,255,255,.07)}
 
   /* --- 소파 --- */
   .k-sofa{position:absolute;left:18.5%;width:63%;bottom:25.4%;height:11.5%;z-index:1;
@@ -1028,20 +1076,39 @@
       linear-gradient(180deg,rgba(120,40,90,.5),rgba(60,20,55,.55));
     opacity:.55}
 
-  /* --- 테이블 --- */
-  .k-table{position:absolute;left:22.5%;width:12.5%;bottom:21%;height:5.4%;z-index:1;
-    border-radius:45%/58%;
-    background:radial-gradient(62% 78% at 50% 10%,#3a2d42,#181020 72%,#0b0812);
-    box-shadow:0 .35cqw .8cqw rgba(0,0,0,.6),inset 0 .1cqw .2cqw rgba(255,255,255,.12)}
-  .k-tam{position:absolute;left:10%;top:-46%;width:46%;aspect-ratio:1;border-radius:50%;
-    background:radial-gradient(circle at 38% 30%,#ffeab2,#ecc568 52%,#a4812f 100%);
-    border:.1cqw solid #7c6122;box-shadow:0 0 .7cqw rgba(255,210,120,.45)}
-  .k-tam::after{content:"";position:absolute;inset:28%;border-radius:50%;
-    background:radial-gradient(circle at 40% 30%,#fff6d8,#d9ae4a);opacity:.8}
-  .k-rem{position:absolute;right:6%;top:-32%;width:13%;height:56%;border-radius:.15cqw;
-    background:linear-gradient(180deg,#453e52,#1a1622);transform:rotate(-16deg);
-    box-shadow:0 .1cqw .3cqw rgba(0,0,0,.6)}
-
+  /* --- 소파 앞 테이블 (원형 코인노래방 테이블 + 음료·리모컨·휴지) --- */
+  .k-table{position:absolute;left:61.5%;bottom:9.5%;width:24.5%;height:20%;z-index:1}
+  .k-t-top{position:absolute;left:0;right:0;top:8%;height:32%;border-radius:50%;
+    background:radial-gradient(68% 88% at 46% 8%,#6a5673,#3a2b46 58%,#1b1226 88%);
+    box-shadow:0 .26cqw .7cqw rgba(0,0,0,.6),inset 0 .12cqw .2cqw rgba(255,255,255,.16),
+      inset 0 -.22cqw .45cqw rgba(0,0,0,.5)}
+  .k-t-top::after{content:"";position:absolute;left:8%;right:8%;top:9%;height:58%;border-radius:50%;
+    background:linear-gradient(180deg,rgba(255,255,255,.11),transparent 72%)}
+  .k-t-leg{position:absolute;left:47%;width:6%;top:40%;height:42%;border-radius:0 0 .2cqw .2cqw;
+    background:linear-gradient(90deg,#3a2f44,#191223 62%,#0c0812)}
+  .k-t-base{position:absolute;left:33%;width:34%;top:79%;height:12%;border-radius:50%;
+    background:radial-gradient(60% 80% at 50% 30%,#3a2f44,#150f1f 74%,#0a0711);
+    box-shadow:0 .2cqw .5cqw rgba(0,0,0,.6)}
+  /* 소품 */
+  .k-can{position:absolute;left:17%;top:-4%;width:11.5%;height:36%;border-radius:14%/7%;
+    background:linear-gradient(100deg,#ff6674,#c3192b 38%,#7d0d1a 74%,#ff8a94);
+    box-shadow:0 .14cqw .4cqw rgba(0,0,0,.55)}
+  .k-can::after{content:"";position:absolute;left:0;right:0;top:36%;height:24%;
+    background:linear-gradient(90deg,rgba(255,255,255,.25),rgba(255,255,255,.85),rgba(255,255,255,.3))}
+  .k-cup{position:absolute;left:34%;top:2%;width:14%;height:30%;
+    border-radius:10% 10% 32% 32%/6% 6% 36% 36%;
+    background:linear-gradient(180deg,#f4f7ff,#cbd5e7 62%,#95a3bb);
+    box-shadow:0 .12cqw .3cqw rgba(0,0,0,.5)}
+  .k-cup::after{content:"";position:absolute;left:44%;top:-36%;width:8%;height:44%;
+    background:linear-gradient(180deg,#ff9ab8,#d95c85);border-radius:99px;transform:rotate(10deg)}
+  .k-remote{position:absolute;left:47%;top:25%;width:26%;height:6.5%;border-radius:99px;
+    background:linear-gradient(180deg,#5a5268,#2a2335);transform:rotate(-7deg);
+    box-shadow:0 .1cqw .25cqw rgba(0,0,0,.55),inset 0 .06cqw 0 rgba(255,255,255,.22)}
+  .k-tissue{position:absolute;left:74%;top:2%;width:21%;height:26%;border-radius:.2cqw;
+    background:linear-gradient(180deg,#fdfbf6,#dfe3ea 70%,#c3c9d4);
+    box-shadow:0 .12cqw .3cqw rgba(0,0,0,.45)}
+  .k-tissue::after{content:"";position:absolute;left:22%;right:22%;top:22%;height:40%;border-radius:99px;
+    background:radial-gradient(circle at 50% 40%,#8fdcff,#3a7fd0);opacity:.85}
 
   /* 라이트 테마: 방이 보이도록 말풍선 유리판을 조금 더 투명하게 */
   html[data-theme="light"] #chatList .msg{background-image:linear-gradient(rgba(255,252,248,.74),rgba(255,252,248,.74))}
@@ -1050,7 +1117,7 @@
   }
   /* 아주 낮은 채팅창(완료·거절 펼침 등): 가구는 숨기고 TV만 남긴다 */
   @container (max-height: 170px){
-    .k-door,.k-doorglow,.k-coin,.k-sofa,.k-table,.k-rug,.k-ball,.k-sign,.k-spk,.k-amp,.k-dots{display:none}
+    .k-door,.k-doorglow,.k-coin,.k-sofa,.k-table,.k-rug,.k-ball,.k-sign,.k-spk,.k-amp,.k-shelf,.k-dots{display:none}
     .k-tv{left:50%;top:9%;bottom:9%;width:auto;transform:translateX(-50%)}
     .k-ly1{font-size:clamp(5px,1.9cqw,9px);bottom:24%}
     .k-ly2{display:none}
@@ -1498,6 +1565,7 @@
     #chatSec{min-height:92px}
     #queueSec{max-height:22dvh}
     body.has-stage #queueSec{max-height:17dvh}
+    body.queue-full #queueSec{max-height:58dvh}
   }
 
   /* wide */
@@ -1510,7 +1578,7 @@
     }
     #stageSec{grid-column:1;grid-row:1}
     #queueSec{grid-column:1;grid-row:2;max-height:none}
-    body.queue-tall #queueSec{max-height:none}
+    body.queue-full #queueSec{max-height:none}
     #chatSec{grid-column:2;grid-row:1 / span 2;min-height:0}
     body.has-stage #queueSec,body.done-open #queueSec{max-height:none}
     .sc-title{font-size:21px}
@@ -1842,24 +1910,37 @@
           </div>
         </div>
 
+        <div class="k-shelf"></div>
+
         <div class="k-amp">
-          <i class="k-amp-knob"></i>
-          <span class="k-amp-disp">NO.1580</span>
-          <span class="k-amp-name">반주기</span>
-          <i class="k-amp-btn"></i>
+          <div class="k-amp-face">
+            <div class="k-amp-disp">
+              <span class="k-amp-brand">TJ</span>
+              <span class="k-amp-no">1580</span>
+              <i class="k-amp-tag">우선예약</i>
+            </div>
+            <div class="k-amp-pad">
+              <i>예약</i><i>취소</i><i class="go">시작</i><i>반주</i>
+              <i class="jack"></i><i class="jack"></i>
+            </div>
+          </div>
         </div>
 
         <div class="k-coin">
-          <span class="k-coin-cap">동전노래방</span>
+          <span class="k-coin-cap">COIN</span>
           <span class="k-coin-slot"></span>
-          <span class="k-coin-price">500원 1곡</span>
+          <span class="k-coin-price">500원</span>
           <span class="k-7seg"><i class="dg red"><i class="s b"></i><i class="s c"></i></i><i class="dg grn"><i class="s a"></i><i class="s b"></i><i class="s c"></i></i></span>
           <span class="k-coin-lbl">잔여곡</span>
+          <span class="k-coin-tray"></span>
         </div>
 
         <div class="k-sofa"><i class="k-cush c1"></i><i class="k-cush c2"></i><i class="k-cush c3"></i><i class="k-arm l"></i><i class="k-arm r"></i></div>
         <div class="k-rug"></div>
-        <div class="k-table"><i class="k-tam"></i><i class="k-rem"></i></div>
+        <div class="k-table">
+          <span class="k-t-top"></span><span class="k-t-leg"></span><span class="k-t-base"></span>
+          <span class="k-can"></span><span class="k-cup"></span><span class="k-remote"></span><span class="k-tissue"></span>
+        </div>
 
         <div class="k-wash"></div>
         <div class="k-haze"></div>
@@ -1949,17 +2030,6 @@
                     stroke="#6f7985" stroke-width="1.2" fill="none" opacity=".3" stroke-linecap="round"/>
             </g>
 
-            <!-- ================= 오른쪽 날개 (마이크를 든 채) ================= -->
-            <g class="pwing-r">
-              <path d="M130 106 C144 114 155 132 158 152 C161 170 158 184 153 194
-                       C154 199 150 202 146 199 C144 191 142 185 139 179
-                       C138 187 135 193 131 197 C128 194 126 188 125 182
-                       C122 168 120 140 120 112 C120 105 125 101 130 106 Z" fill="url(#pFthInG)"/>
-              <path d="M155 144 C147 150 140 158 135 167 C133 171 134 174 137 174 C142 166 149 158 157 152 Z" fill="#f2f6fa" opacity=".82"/>
-              <path d="M149 168 C144 171 140 172 136 171 M153 178 C149 181 145 182 141 181"
-                    stroke="#6f7985" stroke-width="1.2" fill="none" opacity=".3" stroke-linecap="round"/>
-            </g>
-
             <!-- 몸통 -->
             <path d="M100 108 C128 108 146 132 146 162 C146 188 126 204 100 204 C74 204 54 188 54 162 C54 132 72 108 100 108 Z" fill="url(#pBodyG)"/>
             <ellipse cx="100" cy="170" rx="26" ry="29" fill="#fdfbf3" opacity=".5"/>
@@ -2022,31 +2092,47 @@
               </g>
             </g>
 
-            <!-- ================= 마이크 ================= -->
-            <g class="pmic">
-              <path d="M142 152 L129 132" stroke="url(#pHandleG)" stroke-width="10.5" stroke-linecap="round"/>
-              <path d="M140 150 L131 136" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" opacity=".42"/>
-              <!-- 그릴 -->
-              <circle cx="122" cy="122" r="11.2" fill="url(#pGrillG)"/>
-              <g clip-path="url(#pGrillClip)" opacity=".62">
-                <g fill="#3c434c">
-                  <circle cx="116" cy="116" r=".7"/><circle cx="120.5" cy="115" r=".7"/><circle cx="125" cy="116" r=".7"/><circle cx="129" cy="118" r=".7"/>
-                  <circle cx="114" cy="120" r=".7"/><circle cx="118.5" cy="119.5" r=".7"/><circle cx="123" cy="120" r=".7"/><circle cx="127.5" cy="120.5" r=".7"/>
-                  <circle cx="116" cy="124" r=".7"/><circle cx="120.5" cy="124" r=".7"/><circle cx="125" cy="124.5" r=".7"/><circle cx="129" cy="125" r=".7"/>
-                  <circle cx="118" cy="128" r=".7"/><circle cx="122.5" cy="128.5" r=".7"/><circle cx="127" cy="129" r=".7"/>
+            <!-- ================= 오른쪽 날개 (한 장이 구부러져 마이크를 든다) ================= -->
+            <!-- 마이크 뒤(손바닥) → 마이크 → 손가락 순서로 그려서 자루를 감싸 쥔 모양이 된다 -->
+            <g class="pwing-r">
+              <!-- 어깨에서 바깥으로 내려와 손목에서 안쪽으로 말리는 한 장의 날개 -->
+              <path d="M128 106 C143 111 154 123 156 136 C158 147 154 156 146 160
+                       C138 164 131 159 128 151 C125 143 124 132 124 121 C124 112 125 108 128 106 Z"
+                    fill="url(#pFthInG)"/>
+              <path d="M151 128 C154 135 154 143 151 149" stroke="#eef3f8" stroke-width="1.6"
+                    fill="none" opacity=".45" stroke-linecap="round"/>
+              <path d="M146 154 C142 157 137 156 134 152 M149 147 C146 150 141 150 137 147"
+                    stroke="#6f7985" stroke-width="1.1" fill="none" opacity=".28" stroke-linecap="round"/>
+
+              <!-- ================= 마이크 ================= -->
+              <g class="pmic">
+                <path d="M142 152 L129 132" stroke="url(#pHandleG)" stroke-width="10.5" stroke-linecap="round"/>
+                <path d="M140 150 L131 136" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" opacity=".42"/>
+                <circle cx="122" cy="122" r="11.2" fill="url(#pGrillG)"/>
+                <g clip-path="url(#pGrillClip)" opacity=".62">
+                  <g fill="#3c434c">
+                    <circle cx="116" cy="116" r=".7"/><circle cx="120.5" cy="115" r=".7"/><circle cx="125" cy="116" r=".7"/><circle cx="129" cy="118" r=".7"/>
+                    <circle cx="114" cy="120" r=".7"/><circle cx="118.5" cy="119.5" r=".7"/><circle cx="123" cy="120" r=".7"/><circle cx="127.5" cy="120.5" r=".7"/>
+                    <circle cx="116" cy="124" r=".7"/><circle cx="120.5" cy="124" r=".7"/><circle cx="125" cy="124.5" r=".7"/><circle cx="129" cy="125" r=".7"/>
+                    <circle cx="118" cy="128" r=".7"/><circle cx="122.5" cy="128.5" r=".7"/><circle cx="127" cy="129" r=".7"/>
+                  </g>
                 </g>
+                <circle cx="122" cy="122" r="11.2" fill="none" stroke="#2b3038" stroke-width="1.1"/>
+                <circle cx="122" cy="122" r="11.2" fill="none" stroke="#ff6fae" stroke-width="2.4" stroke-dasharray="17 60" opacity=".85" transform="rotate(-24 122 122)"/>
+                <ellipse cx="117.4" cy="116.6" rx="4" ry="2.8" fill="#fff" opacity=".5" transform="rotate(-30 117.4 116.6)"/>
               </g>
-              <circle cx="122" cy="122" r="11.2" fill="none" stroke="#2b3038" stroke-width="1.1"/>
-              <circle cx="122" cy="122" r="11.2" fill="none" stroke="#ff6fae" stroke-width="2.4" stroke-dasharray="17 60" opacity=".85" transform="rotate(-24 122 122)"/>
-              <ellipse cx="117.4" cy="116.6" rx="4" ry="2.8" fill="#fff" opacity=".5" transform="rotate(-30 117.4 116.6)"/>
-            </g>
-            <!-- 마이크를 감싸 쥔 손(깃) -->
-            <g class="pgrip">
-              <!-- 마이크 자루를 감싸 쥔 날개(손) -->
-              <path d="M134 143 C140 140 147 141 150 146 C153 151 152 157 148 160 C143 163 137 161 134 157 C131 152 131 147 134 143 Z" fill="url(#pFthInG)"/>
-              <path d="M135 144 C141 141 147 142 150 147" stroke="#dbe2ea" stroke-width="2.2" fill="none" opacity=".55" stroke-linecap="round"/>
-              <path d="M136 152 C139 150 143 149 146 150 M136 156 C139 154 142 153 145 154"
-                    stroke="#5c6673" stroke-width="1.1" fill="none" opacity=".45" stroke-linecap="round"/>
+
+              <!-- 자루를 감아 쥔 날개 끝(주먹) -->
+              <g class="pgrip">
+                <path d="M130 138 C136 135 143 137 146 143 C148 149 144 155 137 156
+                         C130 157 125 152 126 146 C126 142 127 140 130 138 Z" fill="url(#pFthInG)"/>
+                <!-- 엄지: 자루 위쪽을 덮는 짧은 깃 -->
+                <path d="M129 139 C128 135 129 131 132 129 C135 131 136 135 135 138 Z" fill="url(#pFthInG)"/>
+                <path d="M130 140 C135 137 141 139 143 144" stroke="#e9eff6" stroke-width="1.7"
+                      fill="none" opacity=".45" stroke-linecap="round"/>
+                <path d="M127 145 C131 143 136 143 140 145 M128 150 C132 148 136 148 140 150"
+                      stroke="#6d7885" stroke-width="1.3" fill="none" opacity=".5" stroke-linecap="round"/>
+              </g>
             </g>
           </g>
         </svg>
@@ -2137,7 +2223,7 @@
     lastPending:0, clearArmed:0, resvOpen:false, resvArmed:{}, resvSig:"",
     seenAlerts:{}, alertQueue:[], alertOn:false, syncAt:null, ghost:null,
     fxSeen:{}, fxCool:{}, fxReady:false, lastBurst:0, autoplayRid:0,
-    delayMs:null, delayAt:0, queueTall:false,
+    delayMs:null, delayAt:0, queueFull:false, queueRows:0,
     parrot: (function(){ try{ return localStorage.getItem("deck.parrot") !== "0"; }catch(e){ return true; } })()
   };
 
@@ -2576,13 +2662,35 @@
       setDoneOpen(false);
     }
     queueScroll.scrollTop = keep;
-    // 신청곡이 3건 이상 쌓이면 목록을 넓게 보여 준다 (채팅은 최소 높이 유지)
-    var tall = pend.length >= 3;
-    if(tall !== st.queueTall){
-      st.queueTall = tall;
-      document.body.classList.toggle("queue-tall", tall);
-    }
+    sizeQueue(pend.length);
     if(st.resvOpen) renderResvList();
+  }
+
+  // ---------------------------------------------------------------- 신청곡 목록 높이
+  // 신청곡은 최대 3건까지만 보이게 자르고(나머지는 목록 안 스크롤),
+  // 1~2건으로 줄면 목록 높이도 내용에 맞춰 줄어든다.
+  function sizeQueue(count){
+    var rows = queueList.querySelectorAll(".strip");
+    var h = 0, shown = 0, n = Math.min(3, rows.length);
+    for(var i = 0; i < n; i++){
+      var rh = rows[i].getBoundingClientRect().height;
+      if(rh > 0){ h += rh; shown++; }
+    }
+    var cap = shown ? Math.ceil(h + 2) + "px" : "";
+    if(queueScroll.style.maxHeight !== cap) queueScroll.style.maxHeight = cap;
+
+    var full = count >= 3;
+    if(full !== st.queueFull){
+      st.queueFull = full;
+      document.body.classList.toggle("queue-full", full);
+    }
+    var empty = rows.length === 0;
+    if(empty !== st.queueEmpty){
+      st.queueEmpty = empty;
+      var qs = document.getElementById("queueSec");
+      if(qs) qs.classList.toggle("queue-empty", empty);
+    }
+    st.queueRows = shown;
   }
 
   // ---------------------------------------------------------------- 예약 대기열 시트
@@ -3880,6 +3988,13 @@
   document.addEventListener("visibilitychange", function(){
     if(!document.hidden && st.auto && !st.paused){ poll(); }
     else if(document.hidden){ clearTimeout(pollTimer); }
+  });
+
+  // 화면 폭이 바뀌면 카드 높이가 달라지므로 3건 높이를 다시 계산한다
+  var queueResizeTimer = 0;
+  window.addEventListener("resize", function(){
+    clearTimeout(queueResizeTimer);
+    queueResizeTimer = setTimeout(function(){ sizeQueue(st.lastPending || 0); }, 80);
   });
 
   // ---------------------------------------------------------------- boot
